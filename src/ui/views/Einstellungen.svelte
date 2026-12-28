@@ -3,6 +3,7 @@
   import GoalSettings from '../settings/GoalSettings.svelte';
   import MetricSettings from '../settings/MetricSettings.svelte';
   import ReminderSettings from '../settings/ReminderSettings.svelte';
+  import StorageSettings from '../settings/StorageSettings.svelte';
   import TagSettings from '../settings/TagSettings.svelte';
   import { router } from '../router.svelte';
 
@@ -21,5 +22,6 @@
   <TagSettings />
   <BackupSettings />
   <ReminderSettings />
+  <StorageSettings />
   <ThemeSettings />
 </div>

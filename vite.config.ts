@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { VitePWA } from 'vite-plugin-pwa';
 import { APP } from './app.config.ts';
 
 /**
@@ -35,7 +36,47 @@ function appHtml(dev: boolean): Plugin {
 
 export default defineConfig(({ command }) => ({
   base: APP.base,
-  plugins: [svelte(), appHtml(command === 'serve')],
+  plugins: [
+    svelte(),
+    appHtml(command === 'serve'),
+    VitePWA({
+      // Neue Versionen erst nach Bestätigung im Hinweis aktivieren.
+      registerType: 'prompt',
+      injectRegister: false,
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
+      manifest: {
+        id: APP.base,
+        name: APP.name,
+        short_name: APP.name,
+        description: 'Gewicht und Bauchumfang erfassen und den Verlauf auswerten. Alle Daten bleiben auf dem Gerät.',
+        lang: 'de',
+        dir: 'ltr',
+        start_url: APP.base,
+        scope: APP.base,
+        display: 'standalone',
+        orientation: 'any',
+        background_color: '#f6f7f8',
+        theme_color: '#0b6e72',
+        categories: ['health', 'lifestyle'],
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml' },
+        ],
+      },
+      workbox: {
+        // Eindeutiger Cache-Name: Alle Projektseiten unter <name>.github.io teilen sich den Speicher.
+        cacheId: APP.id,
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        navigateFallback: `${APP.base}index.html`,
+        cleanupOutdatedCaches: true,
+        clientsClaim: false,
+        skipWaiting: false,
+      },
+      devOptions: { enabled: false },
+    }),
+  ],
   build: {
     target: 'es2022',
     sourcemap: true,

@@ -7,13 +7,22 @@
   const canConfirm = $derived(!req?.typeToConfirm || typed.trim() === req.typeToConfirm);
 
   $effect(() => {
-    if (req && !dialog.open) {
+    if (req) {
       typed = '';
-      dialog.showModal();
-    } else if (!req && dialog.open) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
       dialog.close();
     }
   });
+
+  /**
+   * Schließen per Escape zählt als Abbrechen. Das close-Ereignis kommt verzögert an;
+   * folgt direkt ein zweiter Dialog, ist der Dialog dann schon wieder offen und
+   * das Ereignis darf den neuen Dialog nicht abbrechen.
+   */
+  function onclose() {
+    if (!dialog.open && dialogState.confirm) finish(false);
+  }
 
   function finish(ok: boolean) {
     const r = dialogState.confirm;
@@ -22,7 +31,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} aria-labelledby="confirm-title" onclose={() => dialogState.confirm && finish(false)}>
+<dialog bind:this={dialog} aria-labelledby="confirm-title" {onclose}>
   {#if req}
     <form
       method="dialog"

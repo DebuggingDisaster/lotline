@@ -10,6 +10,7 @@
   import MeasureGuide from '../MeasureGuide.svelte';
   import { router } from '../router.svelte';
   import TagPicker from '../TagPicker.svelte';
+  import { requestPersistOnce } from '../storage.svelte';
 
   /** Abweichung vom letzten Wert, ab der nachgefragt wird. */
   const DEVIATION = 0.1;
@@ -157,6 +158,7 @@
         if (!ok) return;
       }
       await store.saveDay({ date, values, note, tagIds });
+      requestPersistOnce();
       await load(date);
       showToast(`Gespeichert für ${date === today() ? 'heute' : formatDate(date)}.`, undefined, 4000);
     } catch (err) {

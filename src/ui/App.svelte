@@ -7,6 +7,7 @@
   import NavIcon from './NavIcon.svelte';
   import { router, SECTIONS, type PageId } from './router.svelte';
   import ToastHost from './ToastHost.svelte';
+  import UpdateBanner from './UpdateBanner.svelte';
   import Auswertung from './views/Auswertung.svelte';
   import Bericht from './views/Bericht.svelte';
   import Eingabe from './views/Eingabe.svelte';
@@ -65,6 +66,7 @@
   </nav>
 
   <main id="inhalt" bind:this={main}>
+    <UpdateBanner />
     {#key router.page}
       <View />
     {/key}
