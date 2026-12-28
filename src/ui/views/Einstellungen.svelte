@@ -1,6 +1,7 @@
 <script lang="ts">
   import BackupSettings from '../settings/BackupSettings.svelte';
   import GoalSettings from '../settings/GoalSettings.svelte';
+  import MetricSettings from '../settings/MetricSettings.svelte';
   import TagSettings from '../settings/TagSettings.svelte';
   import { router } from '../router.svelte';
 
@@ -15,6 +16,7 @@
 
 <div class="stack">
   <GoalSettings />
+  <MetricSettings />
   <TagSettings />
   <BackupSettings />
   <ThemeSettings />
