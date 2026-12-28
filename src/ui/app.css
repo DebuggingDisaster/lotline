@@ -912,3 +912,104 @@ dialog ul {
   margin: 0.5rem 0 0;
   color: var(--text-muted);
 }
+
+/* ---------- Einstellungen und Import ---------- */
+
+.button-grid {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (min-width: 36rem) {
+  .button-grid {
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  }
+}
+
+.file-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.file-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  min-height: 0;
+}
+
+.file-btn:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  margin: 0 0 var(--space);
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 36rem) {
+  .summary-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.summary-grid li {
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.summary-grid .n {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-grid .k {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.summary-grid .conflict {
+  border-left: 4px solid var(--notice-border);
+}
+
+.summary-grid .invalid {
+  border-left: 4px solid var(--danger);
+}
+
+.item-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  max-height: 16rem;
+  overflow: auto;
+  font-size: 0.875rem;
+}
+
+.item-list li + li {
+  margin-top: 0.2rem;
+}
+
+.import details {
+  margin-bottom: 0.5rem;
+}
+
+.import details summary {
+  cursor: pointer;
+  min-height: 2rem;
+}
+
+.choice {
+  display: grid;
+  gap: 0.25rem;
+  margin: var(--space) 0;
+}

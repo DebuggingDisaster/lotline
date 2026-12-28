@@ -9,7 +9,7 @@ export const SECTIONS = [
 
 export type SectionId = (typeof SECTIONS)[number]['id'];
 /** Unterseiten, die nicht in der Navigation stehen, aber zu einem Bereich gehören. */
-export type PageId = SectionId | 'bericht';
+export type PageId = SectionId | 'bericht' | 'import';
 
 const PAGES: Record<PageId, SectionId> = {
   eingabe: 'eingabe',
@@ -17,6 +17,7 @@ const PAGES: Record<PageId, SectionId> = {
   verlauf: 'verlauf',
   einstellungen: 'einstellungen',
   bericht: 'einstellungen',
+  import: 'einstellungen',
 };
 
 interface Route {

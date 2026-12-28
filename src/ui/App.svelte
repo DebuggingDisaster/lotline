@@ -10,6 +10,7 @@
   import Auswertung from './views/Auswertung.svelte';
   import Eingabe from './views/Eingabe.svelte';
   import Einstellungen from './views/Einstellungen.svelte';
+  import Import from './views/Import.svelte';
   import Verlauf from './views/Verlauf.svelte';
 
   const views: Partial<Record<PageId, Component>> = {
@@ -17,6 +18,7 @@
     auswertung: Auswertung,
     verlauf: Verlauf,
     einstellungen: Einstellungen,
+    import: Import,
   };
   const View = $derived(views[router.page] ?? Eingabe);
   const label = $derived(SECTIONS.find((s) => s.id === router.section)?.label ?? '');

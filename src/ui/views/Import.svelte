@@ -1,0 +1,119 @@
+<script lang="ts">
+  import { store } from '../../db';
+  import { planImport, type DuplicateMode, type ImportPlan } from '../../lib/import/plan';
+  import { ImportError, type ImportData } from '../../lib/import/types';
+  import { showToast } from '../dialogs.svelte';
+  import { detect } from '../importer';
+  import ImportPreview from '../ImportPreview.svelte';
+  import { importState } from '../importState.svelte';
+  import { router } from '../router.svelte';
+
+  type Step =
+    | { name: 'pick' }
+    | { name: 'busy'; message: string }
+    | { name: 'preview'; data: ImportData; label: string; plan: ImportPlan }
+    | { name: 'error'; message: string };
+
+  let step = $state<Step>({ name: 'pick' });
+  let fileName = $state('');
+  let conflicts = $state<'keep' | 'overwrite'>('keep');
+  let duplicates = $state<DuplicateMode>('earliest');
+
+  $effect(() => {
+    const f = importState.file;
+    if (f) {
+      importState.file = null;
+      void start(f);
+    }
+  });
+
+  async function start(file: File) {
+    fileName = file.name;
+    step = { name: 'busy', message: 'Datei wird gelesen …' };
+    try {
+      const d = await detect(file);
+      if (d.kind === 'data') await preview(d.data, d.label);
+      else if (d.kind === 'encrypted') step = { name: 'error', message: 'Verschlüsselte Backups werden noch nicht unterstützt.' };
+      else step = { name: 'error', message: 'Dieses Dateiformat wird noch nicht unterstützt.' };
+    } catch (e) {
+      step = { name: 'error', message: e instanceof ImportError ? e.message : 'Die Datei konnte nicht gelesen werden.' };
+      if (!(e instanceof ImportError)) console.error(e);
+    }
+  }
+
+  async function preview(data: ImportData, label: string) {
+    const plan = planImport(await store.snapshot(), data, { duplicates });
+    step = { name: 'preview', data, label, plan };
+  }
+
+  async function replan() {
+    if (step.name === 'preview') await preview(step.data, step.label);
+  }
+
+  async function apply() {
+    if (step.name !== 'preview') return;
+    const { data } = step;
+    step = { name: 'busy', message: 'Import läuft …' };
+    try {
+      // Gegen den aktuellen Bestand neu planen, falls er sich seit der Vorschau geändert hat.
+      const plan = planImport(await store.snapshot(), data, { duplicates });
+      const { written } = await store.applyImport(plan, conflicts);
+      showToast(`Import abgeschlossen: ${written} ${written === 1 ? 'Angabe' : 'Angaben'} übernommen.`);
+      router.go('verlauf');
+    } catch (e) {
+      console.error(e);
+      step = { name: 'error', message: 'Der Import ist fehlgeschlagen. Es wurde nichts verändert.' };
+    }
+  }
+
+  function pick(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) void start(file);
+  }
+
+  const writable = $derived(
+    step.name === 'preview'
+      ? step.plan.counts.new + (conflicts === 'overwrite' ? step.plan.counts.conflict : 0) + step.plan.newTags.length + step.plan.newMetrics.length
+      : 0,
+  );
+</script>
+
+<h1 tabindex="-1">Import</h1>
+
+<div class="import stack">
+  {#if fileName}<p class="muted">Datei: <strong>{fileName}</strong></p>{/if}
+
+  {#if step.name === 'pick' || step.name === 'error'}
+    {#if step.name === 'error'}<p class="error" role="alert">{step.message}</p>{/if}
+    <div class="card">
+      <p>Eigene Backups (JSON) und Tabellen (CSV) lassen sich importieren. Vor dem Import erscheint eine Vorschau.</p>
+      <label class="btn primary file-btn">
+        Datei wählen …
+        <input type="file" accept=".json,.csv,.txt,.xml,application/json,text/csv,text/xml" onchange={pick} />
+      </label>
+    </div>
+    <a href={router.href('einstellungen')}>Zurück zu den Einstellungen</a>
+  {:else if step.name === 'busy'}
+    <p role="status">{step.message}</p>
+  {:else if step.name === 'preview'}
+    <section class="card" aria-labelledby="preview-title">
+      <h2 id="preview-title">Vorschau: {step.label}</h2>
+      <ImportPreview plan={step.plan} bind:conflicts />
+      {#if step.data.source !== 'backup' && step.plan.merged > 0}
+        <fieldset class="choice">
+          <legend>Mehrere Werte am selben Tag</legend>
+          <label class="check"><input type="radio" bind:group={duplicates} value="earliest" onchange={replan} /> Frühesten Wert nehmen</label>
+          <label class="check"><input type="radio" bind:group={duplicates} value="average" onchange={replan} /> Durchschnitt nehmen</label>
+        </fieldset>
+      {/if}
+      <div class="actions">
+        <a class="btn" href={router.href('einstellungen')}>Abbrechen</a>
+        <button type="button" class="btn primary" disabled={writable === 0} onclick={apply}>
+          {writable === 0 ? 'Nichts zu importieren' : 'Importieren'}
+        </button>
+      </div>
+    </section>
+  {/if}
+</div>

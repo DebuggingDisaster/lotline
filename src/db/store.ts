@@ -12,6 +12,7 @@ import {
   type Settings,
   type Tag,
 } from '../lib/model';
+import type { ImportPlan, Snapshot, Status } from '../lib/import/plan';
 import { LotlinieDB, populateDefaults } from './db';
 
 /** Fehler, deren Text direkt in der Oberfläche angezeigt werden kann. */
@@ -357,6 +358,78 @@ export class Store {
   }
 
   // ---------- Alles ----------
+
+  /** Vollständiger Datenbestand in einer konsistenten Lesetransaktion. */
+  async snapshot(): Promise<Snapshot> {
+    return this.db.transaction('r', ALL_TABLES as unknown as string[], async () => {
+      const [metrics, entries, days, tags, goals, settings] = await Promise.all([
+        this.metrics(),
+        this.db.entries.toArray(),
+        this.db.days.toArray(),
+        this.db.tags.toArray(),
+        this.db.goals.toArray(),
+        this.settings(),
+      ]);
+      return { metrics, entries, days, tags, goals, settings };
+    });
+  }
+
+  /**
+   * Führt einen Importplan in einer einzigen Transaktion aus: ganz oder gar nicht.
+   * Konflikte werden je nach Wahl behalten oder überschrieben.
+   */
+  async applyImport(plan: ImportPlan, conflicts: 'keep' | 'overwrite'): Promise<{ written: number }> {
+    const take = (s: Status) => s === 'new' || (s === 'conflict' && conflicts === 'overwrite');
+    const now = Date.now();
+    let written = 0;
+    await this.db.transaction('rw', ALL_TABLES as unknown as string[], async () => {
+      for (const m of plan.newMetrics) {
+        if (await this.db.metrics.get(m.id)) throw new Error(`Messgröße ${m.id} existiert bereits.`);
+        await this.db.metrics.add({ ...m });
+      }
+      for (const item of plan.metricUpdates) {
+        if (!item.value || !take(item.status)) continue;
+        await this.db.metrics.put({ ...item.value });
+        written += 1;
+      }
+      for (const t of plan.newTags) {
+        if (await this.db.tags.get(t.id)) throw new Error(`Tag ${t.id} existiert bereits.`);
+        await this.db.tags.add({ ...t });
+      }
+      for (const item of plan.entries) {
+        if (!item.value || !take(item.status)) continue;
+        const { metricId, date, value } = item.value;
+        const ex = await this.db.entries.where({ metricId, date }).first();
+        if (ex) await this.db.entries.update(ex.id!, { value, updatedAt: now });
+        else await this.db.entries.add({ metricId, date, value, updatedAt: now });
+        written += 1;
+      }
+      for (const item of plan.days) {
+        if (!item.value || !take(item.status)) continue;
+        await this.db.days.put({ ...item.value, updatedAt: now });
+        written += 1;
+      }
+      for (const item of plan.goals) {
+        if (!item.value || !take(item.status)) continue;
+        await this.db.goals.put({ ...item.value });
+        written += 1;
+      }
+      const settings = await this.settings();
+      let changed = false;
+      for (const item of plan.settings) {
+        if (!item.value || !take(item.status)) continue;
+        Object.assign(settings, item.value);
+        changed = true;
+        written += 1;
+      }
+      if (changed) await this.db.settings.put(settings);
+    });
+    return { written };
+  }
+
+  async markBackup(at: number = Date.now()): Promise<void> {
+    await this.updateSettings({ lastBackupAt: at });
+  }
 
   /** Löscht alle Daten und stellt den Startzustand her. */
   async clearAll(): Promise<void> {
