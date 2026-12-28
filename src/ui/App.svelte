@@ -8,6 +8,7 @@
   import { router, SECTIONS, type PageId } from './router.svelte';
   import ToastHost from './ToastHost.svelte';
   import Auswertung from './views/Auswertung.svelte';
+  import Bericht from './views/Bericht.svelte';
   import Eingabe from './views/Eingabe.svelte';
   import Einstellungen from './views/Einstellungen.svelte';
   import Import from './views/Import.svelte';
@@ -19,6 +20,7 @@
     verlauf: Verlauf,
     einstellungen: Einstellungen,
     import: Import,
+    bericht: Bericht,
   };
   const View = $derived(views[router.page] ?? Eingabe);
   const label = $derived(SECTIONS.find((s) => s.id === router.section)?.label ?? '');

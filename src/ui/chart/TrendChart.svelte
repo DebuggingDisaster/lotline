@@ -33,6 +33,8 @@
     height?: number;
     /** Doppelklick oder Doppeltippen setzt die Ansicht zurück. */
     onreset?: () => void;
+    /** Ohne Zoom, Verschieben und Tooltip (Bericht). */
+    interactive?: boolean;
   }
 
   let {
@@ -49,6 +51,7 @@
     syncKey,
     height = 280,
     onreset,
+    interactive = true,
   }: Props = $props();
 
   const DAY = 86_400;
@@ -97,7 +100,7 @@
     const ctx = self.ctx;
     const { left, top, width, height: h } = self.bbox;
     const c = chartColors(wrap);
-    const pr = devicePixelRatio || 1;
+    const pr = uPlot.pxRatio || devicePixelRatio || 1;
     ctx.save();
     ctx.beginPath();
     ctx.rect(left, top, width, h);
@@ -299,7 +302,7 @@
     };
     u = new uPlot(opts, [series.x, series.values, series.avg] as uPlot.AlignedData, host);
     u.setScale('x', { min: view.min, max: view.max });
-    attachGestures(u);
+    if (interactive) attachGestures(u);
   }
 
   function formatTick(sec: number, incr: number): string {
@@ -470,7 +473,7 @@
   const summary = $derived(
     points.length === 0
       ? `Diagramm ${metric.name}: keine Werte.`
-      : `Diagramm ${metric.name} vom ${formatLongDate(points[0]!.date)} bis ${formatLongDate(points[points.length - 1]!.date)}, ${points.length} ${points.length === 1 ? 'Wert' : 'Werte'}. Pfeiltasten wählen einen Messpunkt, Plus und Minus zoomen.`,
+      : `Diagramm ${metric.name} vom ${formatLongDate(points[0]!.date)} bis ${formatLongDate(points[points.length - 1]!.date)}, ${points.length} ${points.length === 1 ? 'Wert' : 'Werte'}.${interactive ? ' Pfeiltasten wählen einen Messpunkt, Plus und Minus zoomen.' : ''}`,
   );
 </script>
 
@@ -479,10 +482,10 @@
 <div
   class="chart"
   bind:this={wrap}
-  role="application"
+  role={interactive ? 'application' : 'img'}
   aria-roledescription="Diagramm"
   aria-label={summary}
-  tabindex="0"
+  tabindex={interactive ? 0 : -1}
   onkeydown={onKey}
   onblur={() => {
     keyIdx = -1;

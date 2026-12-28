@@ -33,10 +33,10 @@ export function formatNumber(value: number, decimals: number): string {
   return fmt(decimals).format(value).replace('-', '−');
 }
 
-/** +0,3 bzw. −0,3; null wird zu ±0 */
+/** +0,3 bzw. −0,3; nur exakt null wird zu ±0 (das Vorzeichen bleibt auch bei gerundeter Null sichtbar). */
 export function formatSigned(value: number, decimals: number): string {
   const s = fmt(decimals).format(Math.abs(value));
-  if (Number(s.replace(',', '.')) === 0) return `±${s}`;
+  if (value === 0) return `±${s}`;
   return `${value > 0 ? '+' : '−'}${s}`;
 }
 

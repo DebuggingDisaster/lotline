@@ -27,7 +27,9 @@ describe('Formatierung', () => {
   it('zeigt Vorzeichen', () => {
     expect(formatSigned(0.34, 1)).toBe('+0,3');
     expect(formatSigned(-0.34, 1)).toBe('−0,3');
-    expect(formatSigned(0.01, 1)).toBe('±0,0');
+    expect(formatSigned(0.01, 1)).toBe('+0,0');
+    expect(formatSigned(-0.001, 2)).toBe('−0,00');
+    expect(formatSigned(0, 1)).toBe('±0,0');
   });
   it('Eingabe und Prozent', () => {
     expect(formatInput(-1.5, 1)).toBe('-1,5');
