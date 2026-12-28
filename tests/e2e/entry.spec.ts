@@ -130,3 +130,21 @@ test('Farbschema dunkel lässt sich wählen', async ({ page }) => {
   await page.getByLabel('Dunkel').check();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('letzten Wert übernehmen und anpassen', async ({ page }) => {
+  await page.getByRole('button', { name: 'Vorheriger Tag' }).click();
+  await enter(page, { Gewicht: '80,4' });
+  await page.getByRole('button', { name: 'Nächster Tag' }).click();
+  await expect(page.getByLabel('Gewicht (kg)')).toHaveValue('');
+  const suggest = page.getByRole('button', { name: /Letzten Wert übernehmen: 80,4 kg \(gestern\)/ });
+  await expect(suggest).toBeVisible();
+  await expect(page.getByRole('button', { name: /Letzten Wert übernehmen.*cm/ })).toHaveCount(0);
+  await suggest.click();
+  await expect(page.getByLabel('Gewicht (kg)')).toHaveValue('80,4');
+  await expect(page.getByLabel('Gewicht (kg)')).toBeFocused();
+  await expect(suggest).toBeHidden();
+  await page.keyboard.type('80,1');
+  await page.getByRole('button', { name: 'Speichern' }).click();
+  await expect(page.getByText('Angaben vorhanden')).toBeVisible();
+  await expect(page.getByLabel('Gewicht (kg)')).toHaveValue('80,1');
+});

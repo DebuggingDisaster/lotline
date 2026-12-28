@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store, ValidationError } from '../../db';
-  import { addDays, formatDate, formatLongDate, isIsoDate, today, type IsoDate } from '../../lib/date';
+  import { addDays, daysBetween, formatDate, formatLongDate, isIsoDate, today, type IsoDate } from '../../lib/date';
   import type { Metric } from '../../lib/model';
   import { inRange } from '../../lib/model';
   import { formatInput, formatNumber, parseDecimal } from '../../lib/number';
@@ -31,6 +31,8 @@
   /** Während des Ladens sind die Felder schreibgeschützt, damit nichts Eingetipptes überschrieben wird. */
   let loading = $state(true);
   let loadedSnapshot = '';
+  /** Letzter Wert vor dem gewählten Tag je Messgröße, als Vorschlag zum Übernehmen. */
+  let previous = $state<Record<string, { value: number; date: IsoDate }>>({});
 
   const snapshot = () => JSON.stringify([texts, note.trim(), [...tagIds].sort()]);
 
@@ -49,7 +51,9 @@
   async function load(d: IsoDate) {
     loading = true;
     const [record, all] = await Promise.all([store.getDay(d), store.metrics()]);
+    const prev = await Promise.all(all.map((m) => store.previousValue(m.id, d)));
     if (d !== date) return;
+    previous = Object.fromEntries(all.flatMap((m, i) => (prev[i] ? [[m.id, { value: prev[i]!.value, date: prev[i]!.date }]] : [])));
     const t: Record<string, string> = {};
     for (const m of all) {
       const v = record?.values[m.id];
@@ -69,6 +73,25 @@
   $effect(() => {
     editState.dirty = snapshot() !== loadedSnapshot;
   });
+
+  /** Übernimmt den letzten Wert ins Feld und setzt den Fokus dorthin, damit er angepasst werden kann. */
+  function takePrevious(m: Metric) {
+    const p = previous[m.id];
+    if (!p) return;
+    texts[m.id] = formatInput(p.value, m.decimals);
+    queueMicrotask(() => {
+      const el = document.getElementById(`v-${m.id}`) as HTMLInputElement | null;
+      el?.focus();
+      el?.select();
+    });
+  }
+
+  function relativeDay(d: IsoDate): string {
+    const n = daysBetween(d, date);
+    if (n === 1) return date === today() ? 'gestern' : 'Vortag';
+    if (n < 7) return `vor ${n} Tagen`;
+    return `am ${formatDate(d)}`;
+  }
 
   function onDateInput(e: Event) {
     const v = (e.currentTarget as HTMLInputElement).value;
@@ -220,6 +243,13 @@
           aria-describedby={errors[m.id] ? `e-${m.id}` : undefined}
         />
         {#if errors[m.id]}<p class="error" id="e-{m.id}">{errors[m.id]}</p>{/if}
+        {#if previous[m.id] && !(texts[m.id] ?? '').trim()}
+          {const p = $derived(previous[m.id]!)}
+          <button type="button" class="suggest" onclick={() => takePrevious(m)}>
+            Letzten Wert übernehmen: <strong>{formatNumber(p.value, m.decimals)} {m.unit}</strong>
+            <span class="muted">({relativeDay(p.date)})</span>
+          </button>
+        {/if}
       </div>
     {:else}
       {#if metrics.value}

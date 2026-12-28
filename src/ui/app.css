@@ -1700,3 +1700,24 @@ a.cal-day:hover {
   flex: 1;
   border-radius: 1px;
 }
+
+.suggest {
+  justify-self: start;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--chip-bg);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.suggest:hover {
+  border-style: solid;
+}

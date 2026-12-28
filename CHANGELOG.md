@@ -4,6 +4,10 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Letzten Wert übernehmen
+- Unter jedem leeren Feld der Eingabe steht der letzte Wert vor dem gewählten Tag
+  („gestern“, „vor 3 Tagen“ oder Datum). Ein Tipp übernimmt ihn und markiert ihn zum Anpassen.
+
 ### Messkalender
 - Verlauf → *Kalender*: Monatsansicht (Montag zuerst), gemessene Tage hinterlegt,
   ein Punkt je Messwert, ✎ für Notizen, farbige Striche für Tags.
