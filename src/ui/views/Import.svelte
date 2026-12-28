@@ -1,5 +1,8 @@
 <script lang="ts">
   import { store } from '../../db';
+  import type { Metric } from '../../lib/model';
+  import type { HealthResponse } from '../../workers/health.worker';
+  import CsvMapping from '../CsvMapping.svelte';
   import { planImport, type DuplicateMode, type ImportPlan } from '../../lib/import/plan';
   import { ImportError, type ImportData } from '../../lib/import/types';
   import { showToast } from '../dialogs.svelte';
@@ -10,7 +13,8 @@
 
   type Step =
     | { name: 'pick' }
-    | { name: 'busy'; message: string }
+    | { name: 'busy'; message: string; progress?: number; cancel?: () => void }
+    | { name: 'mapping'; text: string; metrics: Metric[] }
     | { name: 'preview'; data: ImportData; label: string; plan: ImportPlan }
     | { name: 'error'; message: string };
 
@@ -34,11 +38,38 @@
       const d = await detect(file);
       if (d.kind === 'data') await preview(d.data, d.label);
       else if (d.kind === 'encrypted') step = { name: 'error', message: 'Verschlüsselte Backups werden noch nicht unterstützt.' };
-      else step = { name: 'error', message: 'Dieses Dateiformat wird noch nicht unterstützt.' };
+      else if (d.kind === 'csv') step = { name: 'mapping', text: d.text, metrics: await store.metrics() };
+      else readHealth(d.file);
     } catch (e) {
       step = { name: 'error', message: e instanceof ImportError ? e.message : 'Die Datei konnte nicht gelesen werden.' };
       if (!(e instanceof ImportError)) console.error(e);
     }
+  }
+
+  /** Apple-Health-Export stückweise in einem Web Worker lesen. */
+  function readHealth(file: File) {
+    const worker = new Worker(new URL('../../workers/health.worker.ts', import.meta.url), { type: 'module' });
+    const cancel = () => {
+      worker.terminate();
+      step = { name: 'pick' };
+      fileName = '';
+    };
+    step = { name: 'busy', message: 'Apple-Health-Export wird gelesen …', progress: 0, cancel };
+    worker.onmessage = async (e: MessageEvent<HealthResponse>) => {
+      const m = e.data;
+      if (m.type === 'progress') step = { name: 'busy', message: step.name === 'busy' ? step.message : '', progress: m.read / m.total, cancel };
+      else {
+        worker.terminate();
+        if (m.type === 'error') step = { name: 'error', message: 'Der Health-Export konnte nicht gelesen werden.' };
+        else if (m.counts.weight + m.counts.waist === 0) step = { name: 'error', message: 'Im Export wurden weder Gewicht noch Bauchumfang gefunden.' };
+        else await preview(m.data, `Apple Health (${m.counts.weight} Gewichts- und ${m.counts.waist} Bauchumfang-Werte)`);
+      }
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      step = { name: 'error', message: 'Der Health-Export konnte nicht gelesen werden.' };
+    };
+    worker.postMessage({ file });
   }
 
   async function preview(data: ImportData, label: string) {
@@ -88,7 +119,10 @@
   {#if step.name === 'pick' || step.name === 'error'}
     {#if step.name === 'error'}<p class="error" role="alert">{step.message}</p>{/if}
     <div class="card">
-      <p>Eigene Backups (JSON) und Tabellen (CSV) lassen sich importieren. Vor dem Import erscheint eine Vorschau.</p>
+      <p>
+        Importieren lassen sich eigene Backups (JSON), Tabellen (CSV) aus dieser oder anderen Apps und der
+        Apple-Health-Export (<code>export.xml</code> aus der ZIP-Datei). Vor dem Import erscheint eine Vorschau.
+      </p>
       <label class="btn primary file-btn">
         Datei wählen …
         <input type="file" accept=".json,.csv,.txt,.xml,application/json,text/csv,text/xml" onchange={pick} />
@@ -96,12 +130,27 @@
     </div>
     <a href={router.href('einstellungen')}>Zurück zu den Einstellungen</a>
   {:else if step.name === 'busy'}
-    <p role="status">{step.message}</p>
+    <div class="card">
+      <p role="status">{step.message}</p>
+      {#if step.progress !== undefined}
+        <progress max="1" value={step.progress} aria-label="Fortschritt"></progress>
+      {/if}
+      {#if step.cancel}
+        <div class="actions"><button type="button" class="btn" onclick={step.cancel}>Abbrechen</button></div>
+      {/if}
+    </div>
+  {:else if step.name === 'mapping'}
+    <CsvMapping
+      text={step.text}
+      metrics={step.metrics}
+      oncontinue={(data) => preview(data, 'Tabelle')}
+      oncancel={() => router.go('einstellungen')}
+    />
   {:else if step.name === 'preview'}
     <section class="card" aria-labelledby="preview-title">
       <h2 id="preview-title">Vorschau: {step.label}</h2>
       <ImportPreview plan={step.plan} bind:conflicts />
-      {#if step.data.source !== 'backup' && step.plan.merged > 0}
+      {#if step.data.source !== 'backup' && (step.plan.merged > 0 || duplicates === 'average')}
         <fieldset class="choice">
           <legend>Mehrere Werte am selben Tag</legend>
           <label class="check"><input type="radio" bind:group={duplicates} value="earliest" onchange={replan} /> Frühesten Wert nehmen</label>
