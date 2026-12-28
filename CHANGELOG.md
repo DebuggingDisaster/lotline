@@ -4,6 +4,10 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Vorjahresvergleich
+- Auswertung (Einzelansicht) → *Vorjahr*: Der 7-Tage-Durchschnitt des Vorjahres liegt
+  als dünne graue Linie über dem aktuellen Zeitraum; der Tooltip nennt den Vorjahreswert.
+
 ### Eigener Zeitraum
 - Auswertung und Bericht: neben 30 Tagen, 90 Tagen, 1 Jahr und „Alles“ jetzt
   „Eigener“ mit Von- und Bis-Datum (höchstens bis heute).

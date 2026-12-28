@@ -98,3 +98,19 @@ test('flüssig mit 10 Jahren täglicher Werte', async ({ page }) => {
   for (let i = 0; i < 20; i++) await page.mouse.move(box.x + (box.width * i) / 20, box.y + box.height / 2);
   expect(Date.now() - t).toBeLessThan(3000);
 });
+
+test('Vorjahr einblenden: Legende und Tooltip', async ({ page }) => {
+  await seed(page, { days: 420 });
+  await page.goto('./#/auswertung');
+  await page.getByLabel('30 Tage').check();
+  await expect(page.locator('.legend')).not.toContainText('Vorjahr');
+  await page.getByLabel('Vorjahr').check();
+  await expect(page.locator('.legend')).toContainText('Vorjahr (Ø 7 Tage)');
+  const box = (await page.locator('.chart .u-over').boundingBox())!;
+  await page.mouse.move(box.x + box.width - 3, box.y + box.height / 2);
+  await expect(page.locator('.chart-tip')).toContainText('Vorjahr Ø 7 Tage:');
+
+  // Nur in der Einzelansicht
+  await page.getByRole('radio', { name: 'Vergleich' }).check();
+  await expect(page.getByLabel('Vorjahr')).toHaveCount(0);
+});

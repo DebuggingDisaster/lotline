@@ -9,7 +9,7 @@
   import uPlot from 'uplot';
   import 'uplot/dist/uPlot.min.css';
   import { onDestroy } from 'svelte';
-  import { axisDecimals, buildChartSeries, tagRuns, toSeconds, yRange } from '../../lib/chartData';
+  import { axisDecimals, buildChartSeries, tagRuns, toSeconds, yRange, type PreviousYearSeries } from '../../lib/chartData';
   import { dayNumber, formatLongDate, type IsoDate } from '../../lib/date';
   import type { Day, Goal, Metric, Tag } from '../../lib/model';
   import { formatNumber } from '../../lib/number';
@@ -35,6 +35,8 @@
     onreset?: () => void;
     /** Ohne Zoom, Verschieben und Tooltip (Bericht). */
     interactive?: boolean;
+    /** 7-Tage-Durchschnitt des Vorjahres, um ein Jahr verschoben. */
+    previous?: PreviousYearSeries | undefined;
   }
 
   let {
@@ -52,6 +54,7 @@
     height = 280,
     onreset,
     interactive = true,
+    previous,
   }: Props = $props();
 
   const DAY = 86_400;
@@ -153,6 +156,29 @@
       }
     }
 
+    // Vorjahr: dünne, durchgezogene Linie in neutraler Farbe (unter den übrigen Linien gut zu unterscheiden).
+    if (previous) {
+      ctx.strokeStyle = c.previous;
+      ctx.lineWidth = 1.5 * pr;
+      ctx.setLineDash([]);
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let open = false;
+      previous.dates.forEach((d, i) => {
+        const v = previous.avg[i];
+        if (!d || v === null || v === undefined) {
+          open = false;
+          return;
+        }
+        const x = self.valToPos(toSeconds(d), 'x', true);
+        const y = self.valToPos(v, 'y', true);
+        if (open) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+        open = true;
+      });
+      ctx.stroke();
+    }
+
     // Trendgerade gestrichelt über das Zeitfenster.
     if (trend?.ok) {
       const t0 = dayNumber(today);
@@ -178,6 +204,8 @@
     const lines = [formatLongDate(date), `Messwert: ${formatNumber(value, metric.decimals)} ${metric.unit}`];
     const avg = series.avg[idx];
     if (avg !== null && avg !== undefined) lines.push(`Ø 7 Tage: ${formatNumber(avg, metric.decimals)} ${metric.unit}`);
+    const prev = previous?.byDate.get(date);
+    if (prev !== undefined) lines.push(`Vorjahr Ø 7 Tage: ${formatNumber(prev, metric.decimals)} ${metric.unit}`);
     const day = dayMap.get(date);
     if (day?.tagIds.length) lines.push(`Tags: ${day.tagIds.flatMap((id) => tagMap.get(id)?.name ?? []).join(', ')}`);
     if (day?.note) lines.push(`Notiz: ${day.note.length > 160 ? `${day.note.slice(0, 160)} …` : day.note}`);
@@ -224,9 +252,22 @@
     if (!host) return;
     const c = chartColors(wrap);
     const width = Math.max(host.clientWidth, 200);
-    const yr = (_: uPlot, dmin: number | null, dmax: number | null): uPlot.Range.MinMax => {
-      const lo = dmin ?? allMin;
-      const hi = dmax ?? allMax;
+    const yr = (self: uPlot, dmin: number | null, dmax: number | null): uPlot.Range.MinMax => {
+      let lo = dmin ?? allMin;
+      let hi = dmax ?? allMax;
+      // Sichtbare Vorjahreswerte einbeziehen, damit die Linie nicht abgeschnitten wird.
+      if (previous && lo !== null && hi !== null) {
+        const xmin = self.scales.x?.min ?? view.min;
+        const xmax = self.scales.x?.max ?? view.max;
+        previous.dates.forEach((d, i) => {
+          const v = previous.avg[i];
+          if (!d || v === null || v === undefined) return;
+          const x = toSeconds(d);
+          if (x < xmin || x > xmax) return;
+          lo = Math.min(lo!, v);
+          hi = Math.max(hi!, v);
+        });
+      }
       return yRange(lo, hi, metric.minSpan);
     };
     const opts: uPlot.Options = {
@@ -437,6 +478,7 @@
   // Neu aufbauen, wenn sich Daten, Farben oder Darstellung ändern.
   $effect(() => {
     void series;
+    void previous;
     void themeState.version;
     void metric;
     void height;

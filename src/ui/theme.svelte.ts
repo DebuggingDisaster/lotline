@@ -13,6 +13,7 @@ export interface ChartColors {
   avg: string;
   trend: string;
   goal: string;
+  previous: string;
   grid: string;
   axis: string;
   text: string;
@@ -28,6 +29,7 @@ export function chartColors(el: Element = document.documentElement): ChartColors
     avg: v('--chart-avg'),
     trend: v('--chart-trend'),
     goal: v('--chart-goal'),
+    previous: v('--chart-prev'),
     grid: v('--chart-grid'),
     axis: v('--text-muted'),
     text: v('--text'),

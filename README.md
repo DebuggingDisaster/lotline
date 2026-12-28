@@ -8,7 +8,7 @@ sie verlassen es nur über einen Export, den du selbst auslöst. Kein Server, ke
 
 - Tageseingabe mit Tags und Notiz, Verlauf als Liste oder Messkalender, mit Filter, Bearbeiten und Rückgängig
 - Diagramm mit 7-Tage-Durchschnitt, Trend (mit 95-%-Intervall), Ziel und Tag-Markierungen;
-  Vergleich zweier Messgrößen
+  Vergleich zweier Messgrößen, eigener Zeitraum, Vorjahresvergleich
 - Eigene Messgrößen, Ziele, Verhältnis Bauchumfang zu Körpergröße
 - Export als JSON (auch verschlüsselt) und CSV; Import eigener Dateien, fremder CSV-Tabellen
   und aus Apple Health (`export.xml`), jeweils mit Vorschau

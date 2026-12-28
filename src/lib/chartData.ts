@@ -133,3 +133,41 @@ export function axisDecimals(step: number): number {
   if (step >= 0.1) return 1;
   return 2;
 }
+
+/** Verschiebt ein Datum um ganze Jahre; der 29. Februar wird in Nicht-Schaltjahren zum 28. */
+export function shiftYears(date: IsoDate, years: number): IsoDate {
+  const y = Number(date.slice(0, 4)) + years;
+  const md = date.slice(5);
+  const candidate = `${String(y).padStart(4, '0')}-${md}`;
+  return (isIsoDate(candidate) ? candidate : `${String(y).padStart(4, '0')}-02-28`) as IsoDate;
+}
+
+export interface PreviousYearSeries {
+  /** Datum im aktuellen Jahr (um ein Jahr verschoben); null = Lücke. */
+  dates: (IsoDate | null)[];
+  avg: (number | null)[];
+  /** Verschobenes Datum → Durchschnitt, für den Tooltip. */
+  byDate: Map<IsoDate, number>;
+}
+
+/**
+ * 7-Tage-Durchschnitt aller Werte, um ein Jahr nach vorn verschoben. So liegt
+ * z. B. der März des Vorjahres über dem diesjährigen März. Der Durchschnitt wird
+ * auf den Originaldaten berechnet; Lücken über 14 Tage unterbrechen die Linie.
+ */
+export function previousYearSeries(points: readonly Point[]): PreviousYearSeries {
+  const avg = movingAverage(points);
+  const gaps = gapsAfter(points);
+  const out: PreviousYearSeries = { dates: [], avg: [], byDate: new Map() };
+  points.forEach((p, i) => {
+    const shifted = shiftYears(p.date, 1);
+    out.dates.push(shifted);
+    out.avg.push(avg[i]!);
+    out.byDate.set(shifted, avg[i]!);
+    if (gaps.has(i)) {
+      out.dates.push(null);
+      out.avg.push(null);
+    }
+  });
+  return out;
+}

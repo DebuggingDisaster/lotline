@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store } from '../../db';
-  import { rangeBounds, toSeconds } from '../../lib/chartData';
+  import { previousYearSeries, rangeBounds, toSeconds } from '../../lib/chartData';
   import RangeControl from '../RangeControl.svelte';
   import { today as getToday, type IsoDate } from '../../lib/date';
   import type { Day, Metric } from '../../lib/model';
@@ -116,6 +116,9 @@
   <div class="controls">
     <RangeControl bind:range={analysis.range} bind:custom={analysis.custom} name="analysis-range" />
     <label class="check"><input type="checkbox" bind:checked={analysis.showTags} /> Tags</label>
+    {#if analysis.mode === 'single'}
+      <label class="check"><input type="checkbox" bind:checked={analysis.previousYear} /> Vorjahr</label>
+    {/if}
   </div>
 
   <section class="card chart-card" aria-label="Diagramm">
@@ -142,6 +145,7 @@
           {limits}
           syncKey={analysis.mode === 'compare' ? 'vergleich' : undefined}
           height={analysis.mode === 'compare' ? 220 : 280}
+          previous={analysis.mode === 'single' && analysis.previousYear ? previousYearSeries(pts) : undefined}
           onreset={reset}
         />
         {#if pts.length === 1}
@@ -154,6 +158,7 @@
       <Legend
         hasTrend={shownMetrics.some((m) => computeTrend(pointsOf(m), today, m.trendProfile).ok)}
         hasGoal={shownMetrics.some((m) => !!goalOf(m))}
+        hasPrevious={analysis.mode === 'single' && analysis.previousYear}
         tags={usedTags}
       />
       <div class="zoom">

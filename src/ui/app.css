@@ -21,6 +21,7 @@
   --chart-trend: #9a5b00;
   --chart-goal: #4b5563;
   --chart-grid: rgb(22 25 29 / 0.08);
+  --chart-prev: #8b95a1;
 
   --radius: 12px;
   --space: 1rem;
@@ -44,6 +45,7 @@
     --chart-trend: #f0b45a;
     --chart-goal: #b8c0c8;
     --chart-grid: rgb(232 235 238 / 0.09);
+    --chart-prev: #7d8793;
   }
 }
 
@@ -55,6 +57,7 @@
   --chart-trend: #f0b45a;
   --chart-goal: #b8c0c8;
   --chart-grid: rgb(232 235 238 / 0.09);
+  --chart-prev: #7d8793;
 
   --bg: #111417;
   --surface: #1a1e22;
@@ -1173,6 +1176,11 @@ dialog ul {
   stroke-dasharray: 2 3;
 }
 
+.lg-prev {
+  stroke: var(--chart-prev);
+  stroke-width: 1.5;
+}
+
 .lg-band {
   width: 14px;
   height: 5px;
@@ -1384,6 +1392,7 @@ code {
   --chart-trend: #9a5b00;
   --chart-goal: #4b5563;
   --chart-grid: rgb(22 25 29 / 0.1);
+  --chart-prev: #8b95a1;
   --chip-bg: #f1f3f5;
   background: #ffffff;
   color: var(--text);

@@ -72,3 +72,24 @@ describe('Diagrammdaten', () => {
     ]);
   });
 });
+
+describe('Vorjahr', () => {
+  it('verschiebt Daten um ein Jahr, auch den 29. Februar', async () => {
+    const { shiftYears } = await import('./chartData');
+    expect(shiftYears(d('2025-12-28'), 1)).toBe('2026-12-28');
+    expect(shiftYears(d('2028-02-29'), 1)).toBe('2029-02-28');
+    expect(shiftYears(d('2027-02-28'), 1)).toBe('2028-02-28');
+  });
+
+  it('legt den Vorjahresdurchschnitt über das aktuelle Jahr, mit Lücken', async () => {
+    const { previousYearSeries } = await import('./chartData');
+    const s = previousYearSeries([
+      { date: d('2025-03-01'), value: 80 },
+      { date: d('2025-03-02'), value: 82 },
+      { date: d('2025-04-01'), value: 90 },
+    ]);
+    expect(s.dates).toEqual(['2026-03-01', '2026-03-02', null, '2026-04-01']);
+    expect(s.avg).toEqual([80, 81, null, 90]);
+    expect(s.byDate.get(d('2026-03-02'))).toBe(81);
+  });
+});
