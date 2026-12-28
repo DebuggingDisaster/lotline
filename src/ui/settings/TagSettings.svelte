@@ -59,8 +59,8 @@
   }
 </script>
 
-<section class="card" aria-labelledby="tags-title">
-  <h2 id="tags-title">Tags</h2>
+<section class="card" id="tags" aria-labelledby="tags-title">
+  <h2 id="tags-title" tabindex="-1">Tags</h2>
   <p class="muted">Tags markieren besondere Tage, etwa Urlaub. Sie erscheinen im Verlauf und im Diagramm.</p>
   <ul class="list">
     {#each tags.value ?? [] as t (t.id)}

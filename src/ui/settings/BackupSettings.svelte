@@ -36,7 +36,7 @@
 </script>
 
 <section class="card" id="sicherung" aria-labelledby="backup-title">
-  <h2 id="backup-title">Sicherung, Export und Import</h2>
+  <h2 id="backup-title" tabindex="-1">Sicherung, Export und Import</h2>
   <p class="muted">
     Deine Daten liegen nur auf diesem Gerät. Ein Backup schützt vor Verlust, etwa wenn der Browserspeicher geleert wird.
     {#if settings.value}

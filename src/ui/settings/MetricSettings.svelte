@@ -59,7 +59,7 @@
 </script>
 
 <section class="card" id="messgroessen" aria-labelledby="metrics-title">
-  <h2 id="metrics-title">Messgrößen</h2>
+  <h2 id="metrics-title" tabindex="-1">Messgrößen</h2>
   <ul class="list">
     {#each data.value ?? [] as { metric: m, count }, i (m.id)}
       <li class={{ archived: m.archived }}>

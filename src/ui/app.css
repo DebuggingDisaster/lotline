@@ -1561,3 +1561,19 @@ body.print-file {
   padding-top: 1rem;
   border-top: 1px solid var(--border);
 }
+
+.toc {
+  margin-bottom: var(--space);
+}
+
+.toc .chip {
+  min-height: 2rem;
+}
+
+.card h2[tabindex='-1']:focus {
+  outline: none;
+}
+
+.stack > .card {
+  scroll-margin-top: 1rem;
+}

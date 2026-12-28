@@ -47,7 +47,7 @@
 </script>
 
 <section class="card" id="speicher" aria-labelledby="storage-title">
-  <h2 id="storage-title">Speicher und Datenschutz</h2>
+  <h2 id="storage-title" tabindex="-1">Speicher und Datenschutz</h2>
   <p>
     Die Daten liegen nur in diesem Browser auf diesem Gerät. Es gibt keinen Server, kein Konto und keine Analyse.
   </p>

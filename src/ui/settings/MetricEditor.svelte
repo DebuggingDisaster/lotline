@@ -52,7 +52,7 @@
 
 <dialog bind:this={dialog} aria-labelledby="metric-title" {onclose}>
   <form onsubmit={save} class="stack">
-    <h2 id="metric-title">{metric ? `${metric.name} bearbeiten` : 'Neue Messgröße'}</h2>
+    <h2 id="metric-title" tabindex="-1">{metric ? `${metric.name} bearbeiten` : 'Neue Messgröße'}</h2>
     <label class="field">
       <span>Name</span>
       <input bind:value={name} maxlength="40" required />

@@ -72,7 +72,7 @@
 </script>
 
 <section class="card" id="ziele" aria-labelledby="goals-title">
-  <h2 id="goals-title">Ziele</h2>
+  <h2 id="goals-title" tabindex="-1">Ziele</h2>
   <p class="muted small">Ein Ziel erscheint im Diagramm als feine Linie. Leer lassen und speichern entfernt es.</p>
   {#each data.value?.metrics ?? [] as m (m.id)}
     {const g = $derived(data.value?.goals.find((x) => x.metricId === m.id))}
@@ -99,7 +99,7 @@
 </section>
 
 <section class="card" id="koerper" aria-labelledby="body-title">
-  <h2 id="body-title">Körpergröße</h2>
+  <h2 id="body-title" tabindex="-1">Körpergröße</h2>
   <form class="goal-row" onsubmit={saveHeight}>
     <label class="field grow">
       <span>Körpergröße <span class="unit">(cm)</span></span>

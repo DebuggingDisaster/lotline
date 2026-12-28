@@ -11,8 +11,8 @@
   ];
 </script>
 
-<section class="card" aria-labelledby="theme-title">
-  <h2 id="theme-title">Darstellung</h2>
+<section class="card" id="darstellung" aria-labelledby="theme-title">
+  <h2 id="theme-title" tabindex="-1">Darstellung</h2>
   <fieldset class="segmented">
     <legend class="sr-only">Farbschema</legend>
     {#each options as o (o.value)}

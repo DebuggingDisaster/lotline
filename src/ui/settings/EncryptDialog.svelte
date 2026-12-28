@@ -50,7 +50,7 @@
 
 <dialog bind:this={dialog} aria-labelledby="enc-title" {onclose}>
   <form class="stack" onsubmit={submit}>
-    <h2 id="enc-title">Verschlüsseltes Backup</h2>
+    <h2 id="enc-title" tabindex="-1">Verschlüsseltes Backup</h2>
     {#if !cryptoAvailable()}
       <p class="error">Verschlüsselung ist nur über eine sichere Verbindung (https) verfügbar.</p>
     {:else}

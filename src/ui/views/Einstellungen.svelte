@@ -7,6 +7,16 @@
   import TagSettings from '../settings/TagSettings.svelte';
   import { router } from '../router.svelte';
 
+  const SECTIONS_TOC: [string, string][] = [
+    ['sicherung', 'Sicherung'],
+    ['ziele', 'Ziele'],
+    ['messgroessen', 'Messgrößen'],
+    ['tags', 'Tags'],
+    ['erinnerung', 'Erinnerung'],
+    ['speicher', 'Speicher'],
+    ['darstellung', 'Darstellung'],
+  ];
+
   $effect(() => {
     const id = router.params.get('abschnitt');
     if (id) queueMicrotask(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
@@ -15,6 +25,22 @@
 </script>
 
 <h1 tabindex="-1">Einstellungen</h1>
+
+<ul class="toc chips" aria-label="Springen zu">
+  {#each SECTIONS_TOC as [id, label] (id)}
+    <li>
+      <button
+        type="button"
+        class="chip"
+        onclick={() => {
+          const el = document.getElementById(id);
+          el?.scrollIntoView({ block: 'start' });
+          el?.querySelector<HTMLElement>('h2')?.focus();
+        }}>{label}</button
+      >
+    </li>
+  {/each}
+</ul>
 
 <div class="stack">
   <GoalSettings />

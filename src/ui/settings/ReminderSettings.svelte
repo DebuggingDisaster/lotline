@@ -19,7 +19,7 @@
 </script>
 
 <section class="card" id="erinnerung" aria-labelledby="rem-title">
-  <h2 id="rem-title">Erinnerung</h2>
+  <h2 id="rem-title" tabindex="-1">Erinnerung</h2>
   <p class="muted small">
     Die App kann keine Benachrichtigungen senden, weil dafür ein Server nötig wäre. Stattdessen erstellt sie einen
     wiederkehrenden Termin für deinen Kalender, mit Alarm zur gewählten Zeit. Der Termin enthält keine Messwerte.
@@ -53,7 +53,7 @@
 </section>
 
 <section class="card" aria-labelledby="report-title">
-  <h2 id="report-title">Bericht</h2>
+  <h2 id="report-title" tabindex="-1">Bericht</h2>
   <p class="muted small">Diagramme, Trend und Vergleiche auf A4 zum Drucken oder als PDF, etwa für einen Arzttermin.</p>
   <a class="btn" href={router.href('bericht')}>Bericht erstellen</a>
 </section>
