@@ -6,6 +6,9 @@
   import { importState } from '../importState.svelte';
   import { live } from '../live.svelte';
   import { router } from '../router.svelte';
+  import EncryptDialog from './EncryptDialog.svelte';
+
+  let encrypting = $state(false);
 
   const settings = live(() => store.settings());
   let busy = $state(false);
@@ -45,6 +48,9 @@
     <button type="button" class="btn primary" disabled={busy} onclick={() => run(exportJson, 'Backup erstellt.')}>
       Backup exportieren (JSON)
     </button>
+    <button type="button" class="btn" disabled={busy} onclick={() => (encrypting = true)}>
+      Verschlüsseltes Backup …
+    </button>
     <button type="button" class="btn" disabled={busy} onclick={() => run(exportCsv, 'Tabelle exportiert.')}>
       Tabelle exportieren (CSV)
     </button>
@@ -54,7 +60,9 @@
     </label>
   </div>
   <p class="muted small">
-    Das JSON-Backup enthält alles. Die CSV-Tabelle enthält Messwerte, Tags und Notizen und lässt sich in einer
+    Das JSON-Backup enthält alles, auf Wunsch mit Passwort verschlüsselt. Die CSV-Tabelle enthält Messwerte, Tags und Notizen und lässt sich in einer
     Tabellenkalkulation öffnen. Importieren lassen sich eigene Backups und Tabellen; vor dem Import erscheint eine Vorschau.
   </p>
 </section>
+
+{#if encrypting}<EncryptDialog onclose={() => (encrypting = false)} />{/if}

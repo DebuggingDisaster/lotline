@@ -1,4 +1,5 @@
 import { looksLikeBackup, parseBackup } from '../lib/backup';
+import { ENCRYPTED_FORMAT } from '../lib/crypto';
 import { looksLikeOwnCsv, parseOwnCsv } from '../lib/csv-export';
 import { ImportError, type ImportData } from '../lib/import/types';
 
@@ -36,5 +37,5 @@ export async function detect(file: File): Promise<Detected> {
 }
 
 export function isEncrypted(json: unknown): boolean {
-  return typeof json === 'object' && json !== null && (json as { format?: unknown }).format === 'lotlinie-verschluesselt';
+  return typeof json === 'object' && json !== null && (json as { format?: unknown }).format === ENCRYPTED_FORMAT;
 }

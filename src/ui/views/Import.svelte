@@ -1,5 +1,7 @@
 <script lang="ts">
   import { store } from '../../db';
+  import { looksLikeBackup, parseBackup } from '../../lib/backup';
+  import { cryptoAvailable, decryptText, DecryptError } from '../../lib/crypto';
   import type { Metric } from '../../lib/model';
   import type { HealthResponse } from '../../workers/health.worker';
   import CsvMapping from '../CsvMapping.svelte';
@@ -15,6 +17,7 @@
     | { name: 'pick' }
     | { name: 'busy'; message: string; progress?: number; cancel?: () => void }
     | { name: 'mapping'; text: string; metrics: Metric[] }
+    | { name: 'password'; json: unknown; error: string }
     | { name: 'preview'; data: ImportData; label: string; plan: ImportPlan }
     | { name: 'error'; message: string };
 
@@ -37,7 +40,11 @@
     try {
       const d = await detect(file);
       if (d.kind === 'data') await preview(d.data, d.label);
-      else if (d.kind === 'encrypted') step = { name: 'error', message: 'Verschlüsselte Backups werden noch nicht unterstützt.' };
+      else if (d.kind === 'encrypted') {
+        step = cryptoAvailable()
+          ? { name: 'password', json: d.json, error: '' }
+          : { name: 'error', message: 'Entschlüsseln ist nur über eine sichere Verbindung (https) möglich.' };
+      }
       else if (d.kind === 'csv') step = { name: 'mapping', text: d.text, metrics: await store.metrics() };
       else readHealth(d.file);
     } catch (e) {
@@ -70,6 +77,32 @@
       step = { name: 'error', message: 'Der Health-Export konnte nicht gelesen werden.' };
     };
     worker.postMessage({ file });
+  }
+
+  let password = $state('');
+
+  async function decrypt(e: SubmitEvent) {
+    e.preventDefault();
+    if (step.name !== 'password') return;
+    const { json } = step;
+    step = { name: 'busy', message: 'Entschlüsseln …' };
+    try {
+      const text = await decryptText(json, password);
+      password = '';
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new DecryptError('corrupt', 'Die Datei ist beschädigt.');
+      }
+      if (!looksLikeBackup(parsed)) throw new DecryptError('corrupt', 'Die Datei ist beschädigt.');
+      await preview(parseBackup(parsed), 'Verschlüsseltes Backup');
+    } catch (err) {
+      const message =
+        err instanceof DecryptError || err instanceof ImportError ? err.message : 'Entschlüsseln fehlgeschlagen.';
+      if (err instanceof DecryptError && err.kind === 'password') step = { name: 'password', json, error: message };
+      else step = { name: 'error', message };
+    }
   }
 
   async function preview(data: ImportData, label: string) {
@@ -139,6 +172,21 @@
         <div class="actions"><button type="button" class="btn" onclick={step.cancel}>Abbrechen</button></div>
       {/if}
     </div>
+  {:else if step.name === 'password'}
+    <form class="card stack" onsubmit={decrypt}>
+      <h2>Verschlüsseltes Backup</h2>
+      <label class="field">
+        <span>Passwort</span>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input type="password" autocomplete="current-password" bind:value={password} required autofocus
+          aria-invalid={step.error ? 'true' : undefined} />
+      </label>
+      {#if step.error}<p class="error" role="alert">{step.error} Es wurde nichts verändert.</p>{/if}
+      <div class="actions">
+        <a class="btn" href={router.href('einstellungen')}>Abbrechen</a>
+        <button class="btn primary">Entschlüsseln</button>
+      </div>
+    </form>
   {:else if step.name === 'mapping'}
     <CsvMapping
       text={step.text}
