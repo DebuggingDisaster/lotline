@@ -437,6 +437,11 @@
     setView({ min: center - span * frac, max: center - span * frac + span });
   }
 
+  /** Zeichenfläche des Diagramms, z. B. zum Teilen als Bild. */
+  export function canvas(): HTMLCanvasElement | null {
+    return u?.ctx.canvas ?? null;
+  }
+
   export function zoom(factor: number) {
     zoomAt((view.min + view.max) / 2, factor);
   }

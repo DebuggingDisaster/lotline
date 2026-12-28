@@ -38,3 +38,22 @@ export async function saveFile(content: string | Blob, filename: string, type: s
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   return true;
 }
+
+/**
+ * Teilt eine Datei über das Teilen-Menü, wo es sinnvoll ist (Handy, Tablet),
+ * sonst wird sie heruntergeladen. Liefert false, wenn das Teilen abgebrochen wurde.
+ */
+export async function shareOrSave(blob: Blob, filename: string, type: string): Promise<boolean> {
+  const file = new File([blob], filename, { type });
+  const touch = matchMedia('(pointer: coarse)').matches || isIos();
+  if (touch && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return true;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return false;
+      // Andere Fehler: auf Download ausweichen.
+    }
+  }
+  return saveFile(blob, filename, type);
+}

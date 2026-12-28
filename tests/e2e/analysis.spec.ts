@@ -114,3 +114,23 @@ test('Vorjahr einblenden: Legende und Tooltip', async ({ page }) => {
   await page.getByRole('radio', { name: 'Vergleich' }).check();
   await expect(page.getByLabel('Vorjahr')).toHaveCount(0);
 });
+
+test('Diagramm als Bild teilen (Desktop: Download als PNG)', async ({ page }, info) => {
+  await seed(page, { days: 60, waistEvery: 7 });
+  await page.goto('./#/auswertung');
+  await page.getByRole('radio', { name: 'Vergleich' }).check();
+  await expect(page.locator('.chart canvas')).toHaveCount(2);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Als Bild teilen' }).click();
+  const d = await download;
+  expect(d.suggestedFilename()).toMatch(/^lotlinie-diagramm-gewicht-bauchumfang-\d{4}-\d{2}-\d{2}\.png$/);
+  const path = `${info.outputDir}/bild.png`;
+  await d.saveAs(path);
+  const { readFile } = await import('node:fs/promises');
+  const png = await readFile(path);
+  expect(png.subarray(1, 4).toString()).toBe('PNG');
+  const height = png.readUInt32BE(20);
+  const width = png.readUInt32BE(16);
+  expect(width).toBeGreaterThan(200);
+  expect(height).toBeGreaterThan(400);
+});

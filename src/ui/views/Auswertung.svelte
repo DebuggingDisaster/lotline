@@ -2,7 +2,11 @@
   import { store } from '../../db';
   import { previousYearSeries, rangeBounds, toSeconds } from '../../lib/chartData';
   import RangeControl from '../RangeControl.svelte';
-  import { today as getToday, type IsoDate } from '../../lib/date';
+  import { formatDate, toIsoDate, today as getToday, type IsoDate } from '../../lib/date';
+  import { APP } from '../../../app.config';
+  import { composeChartImage, slug } from '../chart/chartImage';
+  import { showToast } from '../dialogs.svelte';
+  import { shareOrSave } from '../files';
   import type { Day, Metric } from '../../lib/model';
   import { sortPoints, trend as computeTrend, type Point } from '../../lib/trend';
   import { analysis } from '../analysis/state.svelte';
@@ -76,6 +80,46 @@
 
   let charts: TrendChart[] = $state([]);
   const reset = () => (view = defaultView);
+
+  let sharing = $state(false);
+
+  /** Sichtbare Diagramme mit Titel, Zeitraum und Legende als PNG teilen oder speichern. */
+  async function shareImage() {
+    const parts = shownMetrics.flatMap((m, i) => {
+      const c = charts[i]?.canvas();
+      return c ? [{ canvas: c, ...(shownMetrics.length > 1 ? { label: `${m.name} (${m.unit})` } : {}) }] : [];
+    });
+    if (!parts.length) return;
+    sharing = true;
+    try {
+      const from = toIsoDate(new Date(view.min * 1000 + DAY * 500));
+      const to = toIsoDate(new Date(view.max * 1000 - DAY * 500));
+      const legend = [
+        'Punkte: Messwerte',
+        'Linie: Durchschnitt der letzten 7 Tage',
+        shownMetrics.some((m) => computeTrend(pointsOf(m), today, m.trendProfile).ok) ? 'gestrichelt: Trend' : '',
+        shownMetrics.some((m) => goalOf(m)) ? 'fein gepunktet: Ziel' : '',
+        analysis.mode === 'single' && analysis.previousYear ? 'dünne graue Linie: Vorjahr' : '',
+        usedTags.length ? `Balken unten: Tags (${usedTags.map((t) => t.name).join(', ')})` : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      const blob = await composeChartImage({
+        title: shownMetrics.length > 1 ? shownMetrics.map((m) => m.name).join(' und ') : `${shownMetrics[0]!.name} (${shownMetrics[0]!.unit})`,
+        subtitle: `${formatDate(from)} bis ${formatDate(to)}`,
+        parts,
+        legend,
+        footer: `Erstellt mit ${APP.name} am ${formatDate(today)}`,
+      });
+      const name = `${APP.id}-diagramm-${shownMetrics.map((m) => slug(m.name)).join('-')}-${today}.png`;
+      if (await shareOrSave(blob, name, 'image/png')) showToast('Bild erstellt.', undefined, 3000);
+    } catch (e) {
+      console.error(e);
+      showToast('Das Bild konnte nicht erstellt werden.');
+    } finally {
+      sharing = false;
+    }
+  }
 </script>
 
 <h1 tabindex="-1">Auswertung</h1>
@@ -167,6 +211,9 @@
         {#if zoomed}
           <button type="button" class="btn small" onclick={reset}>Zurücksetzen</button>
         {/if}
+        <button type="button" class="btn small" disabled={sharing || !shownMetrics.some((m) => pointsOf(m).length)} onclick={shareImage}>
+          Als Bild teilen
+        </button>
       </div>
     </div>
     <p class="muted small hint">

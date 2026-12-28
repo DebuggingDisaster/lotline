@@ -4,6 +4,11 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Diagramm als Bild teilen
+- Auswertung → *Als Bild teilen*: PNG mit Titel, Zeitraum, sichtbaren Diagrammen
+  (auch Vergleich), Legende in Worten und Fußzeile. Auf Handy und Tablet über das
+  Teilen-Menü, am Desktop als Download.
+
 ### Vorjahresvergleich
 - Auswertung (Einzelansicht) → *Vorjahr*: Der 7-Tage-Durchschnitt des Vorjahres liegt
   als dünne graue Linie über dem aktuellen Zeitraum; der Tooltip nennt den Vorjahreswert.

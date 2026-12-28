@@ -6,10 +6,11 @@ sie verlassen es nur über einen Export, den du selbst auslöst. Kein Server, ke
 
 ## Funktionen
 
-- Tageseingabe mit Tags und Notiz, Verlauf als Liste oder Messkalender, mit Filter, Bearbeiten und Rückgängig
+- Tageseingabe mit Tags und Notiz, letzten Wert mit einem Tipp übernehmen, Verlauf als Liste oder Messkalender, mit Filter, Bearbeiten und Rückgängig
 - Diagramm mit 7-Tage-Durchschnitt, Trend (mit 95-%-Intervall), Ziel und Tag-Markierungen;
-  Vergleich zweier Messgrößen, eigener Zeitraum, Vorjahresvergleich
+  Vergleich zweier Messgrößen, eigener Zeitraum, Vorjahresvergleich, Diagramm als Bild teilen
 - Eigene Messgrößen, Ziele, Verhältnis Bauchumfang zu Körpergröße
+- Automatisches Backup (täglich, wöchentlich, monatlich) in einen frei wählbaren Ordner
 - Export als JSON (auch verschlüsselt) und CSV; Import eigener Dateien, fremder CSV-Tabellen
   und aus Apple Health (`export.xml`), jeweils mit Vorschau
 - Kalendererinnerung (.ics), Bericht zum Drucken oder als PDF
