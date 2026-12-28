@@ -3,7 +3,7 @@
     "target": "es2022",
     "module": "esnext",
     "moduleResolution": "bundler",
-    "lib": ["es2023", "dom", "dom.iterable", "webworker.importscripts"],
+    "lib": ["es2023", "dom", "dom.iterable", "dom.asynciterable", "webworker.importscripts"],
     "types": ["vite/client", "vite-plugin-pwa/client"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -18,5 +18,5 @@
     "checkJs": true,
     "sourceMap": true
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte", "app.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.svelte", "app.config.ts"]
 }
