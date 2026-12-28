@@ -112,7 +112,7 @@ test('Tags verwalten: anlegen, umbenennen, löschen nach Rückfrage', async ({ p
 
   await page.getByRole('button', { name: /Umbenennen.*Fasten/ }).click();
   await page.getByLabel('Neuer Name').fill('Intervallfasten');
-  await page.getByRole('button', { name: 'Speichern' }).click();
+  await page.locator('.list').getByRole('button', { name: 'Speichern' }).click();
   await expect(page.locator('.list').getByText('Intervallfasten', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: /Löschen.*krank/ }).click();
