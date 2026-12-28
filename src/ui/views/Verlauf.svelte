@@ -5,6 +5,8 @@
   import { showToast } from '../dialogs.svelte';
   import { live } from '../live.svelte';
   import { router } from '../router.svelte';
+  import Kalender from '../history/Kalender.svelte';
+  import { historyView } from '../history/state.svelte';
 
   const PAGE = 60;
 
@@ -33,6 +35,11 @@
 <h1 tabindex="-1">Verlauf</h1>
 
 <div class="toolbar">
+  <fieldset class="segmented">
+    <legend class="sr-only">Ansicht</legend>
+    <label><input type="radio" bind:group={historyView.mode} value="list" /><span>Liste</span></label>
+    <label><input type="radio" bind:group={historyView.mode} value="calendar" /><span>Kalender</span></label>
+  </fieldset>
   <label class="field inline">
     <span>Filter</span>
     <select bind:value={filter} onchange={() => (limit = PAGE)}>
@@ -47,6 +54,11 @@
   {/if}
 </div>
 
+{#if historyView.mode === 'calendar'}
+  <section class="card" aria-label="Messkalender">
+    <Kalender days={days.value ?? []} metrics={metrics.value ?? []} tags={tags.value ?? []} />
+  </section>
+{:else}
 {#if days.value && days.value.length === 0}
   <p class="empty">
     {filter ? 'Keine Tage mit diesem Tag.' : 'Noch keine Einträge.'}
@@ -96,4 +108,5 @@
   <button type="button" class="btn block" onclick={() => (limit += PAGE)}>
     Weitere anzeigen ({days.value.length - limit} übrig)
   </button>
+{/if}
 {/if}

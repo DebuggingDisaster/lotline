@@ -1586,3 +1586,117 @@ body.print-file {
 .card .segmented {
   margin: 0.5rem 0;
 }
+
+/* ---------- Messkalender ---------- */
+
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.cal-head h2 {
+  margin: 0;
+  min-width: 10rem;
+  text-align: center;
+}
+
+.cal-grid {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.cal-grid th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-bottom: 0.25rem;
+}
+
+.cal-grid abbr {
+  text-decoration: none;
+}
+
+.cal-grid td {
+  padding: 0;
+  height: 3.25rem;
+  vertical-align: top;
+}
+
+.cal-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  height: 100%;
+  padding-top: 0.3rem;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+}
+
+a.cal-day:hover {
+  border-color: var(--border);
+}
+
+.cal-day.measured {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  font-weight: 600;
+}
+
+.cal-day.info {
+  background: var(--chip-bg);
+}
+
+.cal-day.today {
+  border: 2px solid var(--accent);
+}
+
+.cal-day.future {
+  color: var(--text-muted);
+  opacity: 0.45;
+}
+
+.cal-day .num {
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+.cal-day .marks {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  min-height: 0.6rem;
+  font-size: 0.625rem;
+  line-height: 1;
+  color: var(--text-muted);
+}
+
+.cal-day .mdot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.cal-day .tbar {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 3px;
+  display: flex;
+  gap: 1px;
+  height: 3px;
+}
+
+.cal-day .tbar span {
+  flex: 1;
+  border-radius: 1px;
+}

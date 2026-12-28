@@ -4,6 +4,12 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Messkalender
+- Verlauf → *Kalender*: Monatsansicht (Montag zuerst), gemessene Tage hinterlegt,
+  ein Punkt je Messwert, ✎ für Notizen, farbige Striche für Tags.
+- Ein Tipp auf einen Tag öffnet ihn in der Eingabe; Blättern und „Heute“.
+- „Gemessen an x von y Tagen“ für den angezeigten Monat. Der Tag-Filter gilt auch hier.
+
 ### Automatisches Backup
 - Häufigkeit täglich, wöchentlich (Standard) oder monatlich; nur bei Änderungen.
 - Speicherort frei wählbar (Chromium am Desktop): Die App schreibt selbst in den Ordner

@@ -6,7 +6,7 @@ sie verlassen es nur über einen Export, den du selbst auslöst. Kein Server, ke
 
 ## Funktionen
 
-- Tageseingabe mit Tags und Notiz, Verlauf mit Filter, Bearbeiten und Rückgängig
+- Tageseingabe mit Tags und Notiz, Verlauf als Liste oder Messkalender, mit Filter, Bearbeiten und Rückgängig
 - Diagramm mit 7-Tage-Durchschnitt, Trend (mit 95-%-Intervall), Ziel und Tag-Markierungen;
   Vergleich zweier Messgrößen
 - Eigene Messgrößen, Ziele, Verhältnis Bauchumfang zu Körpergröße
