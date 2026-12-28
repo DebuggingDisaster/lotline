@@ -1577,3 +1577,12 @@ body.print-file {
 .stack > .card {
   scroll-margin-top: 1rem;
 }
+
+.card h3.sub {
+  font-size: 1rem;
+  margin: 1rem 0 0.35rem;
+}
+
+.card .segmented {
+  margin: 0.5rem 0;
+}

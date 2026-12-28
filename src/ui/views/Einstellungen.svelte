@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AutoBackupSettings from '../settings/AutoBackupSettings.svelte';
   import BackupSettings from '../settings/BackupSettings.svelte';
   import GoalSettings from '../settings/GoalSettings.svelte';
   import MetricSettings from '../settings/MetricSettings.svelte';
@@ -9,6 +10,7 @@
 
   const SECTIONS_TOC: [string, string][] = [
     ['sicherung', 'Sicherung'],
+    ['auto-backup', 'Autom. Backup'],
     ['ziele', 'Ziele'],
     ['messgroessen', 'Messgrößen'],
     ['tags', 'Tags'],
@@ -47,6 +49,7 @@
   <MetricSettings />
   <TagSettings />
   <BackupSettings />
+  <AutoBackupSettings />
   <ReminderSettings />
   <StorageSettings />
   <ThemeSettings />
