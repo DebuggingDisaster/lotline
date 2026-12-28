@@ -8,23 +8,48 @@ export const SECTIONS = [
 ] as const;
 
 export type SectionId = (typeof SECTIONS)[number]['id'];
+/** Unterseiten, die nicht in der Navigation stehen, aber zu einem Bereich gehören. */
+export type PageId = SectionId | 'bericht';
 
-function fromHash(hash: string): SectionId {
-  const id = hash.replace(/^#\/?/, '');
-  return SECTIONS.find((s) => s.id === id)?.id ?? 'eingabe';
+const PAGES: Record<PageId, SectionId> = {
+  eingabe: 'eingabe',
+  auswertung: 'auswertung',
+  verlauf: 'verlauf',
+  einstellungen: 'einstellungen',
+  bericht: 'einstellungen',
+};
+
+interface Route {
+  page: PageId;
+  params: URLSearchParams;
+}
+
+function parse(hash: string): Route {
+  const raw = hash.replace(/^#\/?/, '');
+  const [path = '', query = ''] = raw.split('?');
+  const page = (path in PAGES ? path : 'eingabe') as PageId;
+  return { page, params: new URLSearchParams(query) };
 }
 
 class Router {
-  current = $state<SectionId>(fromHash(location.hash));
+  route = $state<Route>(parse(location.hash));
+  page = $derived(this.route.page);
+  section = $derived(PAGES[this.route.page]);
+  params = $derived(this.route.params);
 
   constructor() {
     addEventListener('hashchange', () => {
-      this.current = fromHash(location.hash);
+      this.route = parse(location.hash);
     });
   }
 
-  href(id: SectionId): string {
-    return `#/${id}`;
+  href(page: PageId, params?: Record<string, string>): string {
+    const q = params ? `?${new URLSearchParams(params)}` : '';
+    return `#/${page}${q}`;
+  }
+
+  go(page: PageId, params?: Record<string, string>): void {
+    location.hash = this.href(page, params);
   }
 }
 

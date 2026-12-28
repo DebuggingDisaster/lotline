@@ -37,6 +37,11 @@ test('lädt nur von der eigenen Adresse und verletzt keine CSP', async ({ page, 
 
   await page.goto('./');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.getByText('Tags und Notiz').click();
+  for (const name of ['Auswertung', 'Verlauf', 'Einstellungen']) {
+    await page.getByRole('navigation').getByRole('link', { name }).click();
+    await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+  }
 
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   expect(csp).toContain("connect-src 'self'");

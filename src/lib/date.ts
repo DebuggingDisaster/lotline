@@ -96,6 +96,18 @@ const longDateFormat = new Intl.DateTimeFormat('de-DE', {
   year: 'numeric',
 });
 
+const mediumDateFormat = new Intl.DateTimeFormat('de-DE', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+/** Mo., 28. Dez. 2026 */
+export function formatMediumDate(date: IsoDate): string {
+  return mediumDateFormat.format(toLocalDate(date));
+}
+
 /** 28.12.2026 */
 export function formatDate(date: IsoDate): string {
   return dateFormat.format(toLocalDate(date));
