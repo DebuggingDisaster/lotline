@@ -1,0 +1,25 @@
+# Abhängigkeiten und Build
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+
+# Testausgaben
+test-results/
+playwright-report/
+coverage/
+
+# Echte Daten gehören nie ins Repository
+/backups/
+lotlinie-*.json
+lotlinie-*.csv
+export.xml
+
+# Editor und System
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.log
+.env
+.env.*

@@ -1,0 +1,248 @@
+/* Grundgestaltung. Farben als Variablen, damit hell und dunkel gezielt abgestimmt sind. */
+
+:root {
+  color-scheme: light dark;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --font-num: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Noto Sans Mono', monospace;
+
+  --bg: #f6f7f8;
+  --surface: #ffffff;
+  --text: #16191d;
+  --text-muted: #565e68;
+  --border: #d7dbe0;
+  --accent: #0b6e72;
+  --accent-contrast: #ffffff;
+  --focus: #1f5fbf;
+
+  --radius: 12px;
+  --space: 1rem;
+  --nav-height: 4rem;
+  --duration: 150ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #111417;
+    --surface: #1a1e22;
+    --text: #e8ebee;
+    --text-muted: #a3abb4;
+    --border: #343a41;
+    --accent: #5cc8c8;
+    --accent-contrast: #0b1416;
+    --focus: #8ab4ff;
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111417;
+  --surface: #1a1e22;
+  --text: #e8ebee;
+  --text-muted: #a3abb4;
+  --border: #343a41;
+  --accent: #5cc8c8;
+  --accent-contrast: #0b1416;
+  --focus: #8ab4ff;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+h1 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 0 0 var(--space);
+}
+
+h1:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.placeholder {
+  color: var(--text-muted);
+}
+
+.skip {
+  position: absolute;
+  left: 0.5rem;
+  top: -10rem;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius);
+}
+
+.skip:focus {
+  top: 0.5rem;
+}
+
+/* Aufbau: Handy mit Leiste unten, ab Tablet seitlich. */
+
+.shell {
+  min-height: 100dvh;
+}
+
+main {
+  padding: calc(var(--space) * 1.25) var(--space)
+    calc(var(--nav-height) + env(safe-area-inset-bottom) + var(--space) * 1.5);
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+nav {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 5;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+nav .brand {
+  display: none;
+}
+
+nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-height: var(--nav-height);
+  padding: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: color var(--duration) ease;
+}
+
+nav a[aria-current='page'] {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Aktiver Bereich nicht nur über Farbe erkennbar: Balken oben. */
+nav a[aria-current='page']::before {
+  content: '';
+  display: block;
+  width: 2rem;
+  height: 3px;
+  margin-bottom: 0.2rem;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+nav a:not([aria-current='page'])::before {
+  content: '';
+  display: block;
+  height: 3px;
+  margin-bottom: 0.2rem;
+}
+
+@media (min-width: 48rem) {
+  .shell {
+    display: grid;
+    grid-template-columns: 14rem 1fr;
+  }
+
+  nav {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    border-top: none;
+    border-right: 1px solid var(--border);
+    padding: 1.25rem 0.75rem;
+  }
+
+  nav .brand {
+    display: block;
+    font-weight: 700;
+    font-size: 1.125rem;
+    padding: 0 0.75rem 1.25rem;
+  }
+
+  nav ul {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  nav a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.75rem;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    font-size: 1rem;
+    border-radius: var(--radius);
+    border-left: 3px solid transparent;
+  }
+
+  nav a:hover {
+    background: color-mix(in srgb, var(--text) 6%, transparent);
+  }
+
+  nav a[aria-current='page']::before,
+  nav a:not([aria-current='page'])::before {
+    display: none;
+  }
+
+  nav a[aria-current='page'] {
+    border-left-color: currentColor;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+  }
+
+  main {
+    padding: 2rem;
+    margin: 0;
+  }
+}
