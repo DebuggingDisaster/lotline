@@ -1721,3 +1721,19 @@ a.cal-day:hover {
 .suggest:hover {
   border-style: solid;
 }
+
+.custom-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  flex-basis: 100%;
+}
+
+.custom-range input {
+  width: auto;
+}
+
+.legend-like {
+  font-weight: 500;
+  margin: 0 0 0.4rem;
+}

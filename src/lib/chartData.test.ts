@@ -45,6 +45,16 @@ describe('Diagrammdaten', () => {
     expect(rangeBounds('all', d('2026-12-28'), undefined)).toEqual(['2026-11-29', '2026-12-28']);
   });
 
+  it('eigener Zeitraum: geordnet, höchstens bis heute, mindestens zwei Tage', () => {
+    const t = d('2026-12-28');
+    expect(rangeBounds('custom', t, undefined, { from: d('2026-03-01'), to: d('2026-06-30') })).toEqual(['2026-03-01', '2026-06-30']);
+    expect(rangeBounds('custom', t, undefined, { from: d('2026-06-30'), to: d('2026-03-01') })).toEqual(['2026-03-01', '2026-06-30']);
+    expect(rangeBounds('custom', t, undefined, { from: d('2026-12-01'), to: d('2027-02-01') })).toEqual(['2026-12-01', '2026-12-28']);
+    expect(rangeBounds('custom', t, undefined, { from: d('2027-01-05'), to: d('2027-02-01') })).toEqual(['2026-12-27', '2026-12-28']);
+    expect(rangeBounds('custom', t, undefined, { from: d('2026-05-05'), to: d('2026-05-05') })).toEqual(['2026-05-04', '2026-05-05']);
+    expect(rangeBounds('custom', t, undefined)).toEqual(['2026-09-30', '2026-12-28']);
+  });
+
   it('fasst aufeinanderfolgende Tage mit demselben Tag zusammen', () => {
     const day = (date: string, tagIds: string[]) => ({ date: d(date), note: '', tagIds, updatedAt: 0 });
     expect(

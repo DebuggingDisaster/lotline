@@ -1,4 +1,5 @@
-import type { RangeKey } from '../../lib/chartData';
+import type { CustomRange, RangeKey } from '../../lib/chartData';
+import { addDays, today } from '../../lib/date';
 
 /** Bedienzustand der Auswertung; bleibt beim Wechsel zwischen Bereichen erhalten. */
 export const analysis = $state<{
@@ -7,12 +8,17 @@ export const analysis = $state<{
   compareA: string;
   compareB: string;
   range: RangeKey;
+  custom: CustomRange;
   showTags: boolean;
+  /** Vorjahr als zusätzliche Linie (nur Einzelansicht). */
+  previousYear: boolean;
 }>({
   mode: 'single',
   metricId: 'weight',
   compareA: 'weight',
   compareB: 'waist',
   range: '90',
+  custom: { from: addDays(today(), -59), to: today() },
   showTags: true,
+  previousYear: false,
 });

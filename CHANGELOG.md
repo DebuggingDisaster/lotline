@@ -4,6 +4,10 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Eigener Zeitraum
+- Auswertung und Bericht: neben 30 Tagen, 90 Tagen, 1 Jahr und „Alles“ jetzt
+  „Eigener“ mit Von- und Bis-Datum (höchstens bis heute).
+
 ### Letzten Wert übernehmen
 - Unter jedem leeren Feld der Eingabe steht der letzte Wert vor dem gewählten Tag
   („gestern“, „vor 3 Tagen“ oder Datum). Ein Tipp übernimmt ihn und markiert ihn zum Anpassen.

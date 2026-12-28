@@ -45,3 +45,25 @@ test('Bericht: Auswahl, helles Druckbild, Notizen standardmäßig aus', async ({
   expect(bg).toBe('rgb(255, 255, 255)');
   if (info.project.name === 'chromium') await page.pdf({ path: `${info.outputDir}/bericht.pdf`, format: 'A4' });
 });
+
+test('eigener Zeitraum in Bericht und Auswertung', async ({ page }) => {
+  await seed(page, { days: 200 });
+  await page.goto('./#/bericht');
+  await page.getByLabel('eigener Zeitraum').check();
+  const now = new Date();
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const de = (d: Date) => d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 120);
+  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 100);
+  await page.getByLabel('Von', { exact: true }).fill(iso(from));
+  await page.getByLabel('Bis', { exact: true }).fill(iso(to));
+  const report = page.getByRole('article', { name: 'Bericht' });
+  await expect(report.locator('.report-head')).toContainText(`${de(from)} bis ${de(to)}`);
+  await expect(report).toContainText('21 Messungen');
+
+  await page.goto('./#/auswertung');
+  await page.getByLabel('eigener Zeitraum').check();
+  await expect(page.getByLabel('Von', { exact: true })).toBeVisible();
+  await expect(page.locator('.chart canvas')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zurücksetzen' })).toBeHidden();
+});

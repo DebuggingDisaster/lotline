@@ -1,8 +1,9 @@
 <script lang="ts">
   import { APP } from '../../../app.config';
   import { store } from '../../db';
-  import { RANGES, rangeBounds, toSeconds, type RangeKey } from '../../lib/chartData';
-  import { formatDate, formatLongDate, today as getToday, type IsoDate } from '../../lib/date';
+  import { rangeBounds, toSeconds, type CustomRange, type RangeKey } from '../../lib/chartData';
+  import RangeControl from '../RangeControl.svelte';
+  import { addDays, formatDate, formatLongDate, today as getToday, type IsoDate } from '../../lib/date';
   import type { Metric } from '../../lib/model';
   import { formatNumber, formatSigned } from '../../lib/number';
   import {
@@ -35,6 +36,7 @@
   });
 
   let range = $state<RangeKey>('90');
+  let custom = $state<CustomRange>({ from: addDays(today, -89), to: today });
   let selected = $state<string[]>(['weight', 'waist']);
   let content = $state({ charts: true, trend: true, comparisons: true, table: false, tags: false, notes: false });
   let reportEl: HTMLElement | undefined = $state();
@@ -46,7 +48,7 @@
       .filter((x): x is IsoDate => !!x)
       .sort()[0],
   );
-  const bounds = $derived(rangeBounds(range, today, first));
+  const bounds = $derived(rangeBounds(range, today, first, custom));
   const view = $derived({ min: toSeconds(bounds[0]) - DAY / 2, max: toSeconds(bounds[1]) + DAY / 2 });
   const inRange = (pts: Point[]) => pts.filter((p) => p.date >= bounds[0] && p.date <= bounds[1]);
   const pointsOf = (m: Metric) => data.value?.points.get(m.id) ?? [];
@@ -104,12 +106,10 @@
   <p><a href={router.href('einstellungen')}>← Einstellungen</a></p>
 
   <form class="card stack report-options" onsubmit={(e) => e.preventDefault()}>
-    <fieldset class="segmented">
-      <legend>Zeitraum</legend>
-      {#each RANGES as r (r.key)}
-        <label><input type="radio" bind:group={range} value={r.key} aria-label={r.long} /><span aria-hidden="true">{r.label}</span></label>
-      {/each}
-    </fieldset>
+    <div>
+      <p class="legend-like">Zeitraum</p>
+      <RangeControl bind:range bind:custom name="report-range" />
+    </div>
     <fieldset>
       <legend>Messgrößen</legend>
       {#each data.value?.metrics ?? [] as m (m.id)}

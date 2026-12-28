@@ -1,6 +1,7 @@
 <script lang="ts">
   import { store } from '../../db';
-  import { RANGES, rangeBounds, toSeconds } from '../../lib/chartData';
+  import { rangeBounds, toSeconds } from '../../lib/chartData';
+  import RangeControl from '../RangeControl.svelte';
   import { today as getToday, type IsoDate } from '../../lib/date';
   import type { Day, Metric } from '../../lib/model';
   import { sortPoints, trend as computeTrend, type Point } from '../../lib/trend';
@@ -52,7 +53,7 @@
       .sort()[0],
   );
   const defaultView = $derived.by((): View => {
-    const [from, to] = rangeBounds(analysis.range, today, first);
+    const [from, to] = rangeBounds(analysis.range, today, first, analysis.custom);
     return { min: toSeconds(from) - DAY / 2, max: toSeconds(to) + DAY / 2 };
   });
   const limits = $derived<View>({
@@ -113,15 +114,7 @@
   </div>
 
   <div class="controls">
-    <fieldset class="segmented">
-      <legend class="sr-only">Zeitraum</legend>
-      {#each RANGES as r (r.key)}
-        <label>
-          <input type="radio" bind:group={analysis.range} value={r.key} aria-label={r.long} />
-          <span aria-hidden="true">{r.label}</span>
-        </label>
-      {/each}
-    </fieldset>
+    <RangeControl bind:range={analysis.range} bind:custom={analysis.custom} name="analysis-range" />
     <label class="check"><input type="checkbox" bind:checked={analysis.showTags} /> Tags</label>
   </div>
 

@@ -1,16 +1,22 @@
 /** Aufbereitung der Diagrammdaten, getrennt von der Darstellung. */
-import { addDays, dayNumber, toLocalDate, type IsoDate } from './date';
+import { addDays, dayNumber, isIsoDate, toLocalDate, type IsoDate } from './date';
 import type { Day } from './model';
 import { gapsAfter, movingAverage, type Point } from './trend';
 
-export type RangeKey = '30' | '90' | '365' | 'all';
+export type RangeKey = '30' | '90' | '365' | 'all' | 'custom';
 
 export const RANGES: { key: RangeKey; label: string; long: string }[] = [
   { key: '30', label: '30 T', long: '30 Tage' },
   { key: '90', label: '90 T', long: '90 Tage' },
   { key: '365', label: '1 J', long: '1 Jahr' },
   { key: 'all', label: 'Alles', long: 'gesamter Zeitraum' },
+  { key: 'custom', label: 'Eigener', long: 'eigener Zeitraum' },
 ];
+
+export interface CustomRange {
+  from: IsoDate;
+  to: IsoDate;
+}
 
 export interface ChartSeries {
   /** Sekunden seit 1970, lokale Mitternacht. */
@@ -48,8 +54,19 @@ export function buildChartSeries(points: readonly Point[]): ChartSeries {
   return out;
 }
 
-/** Sichtbarer Zeitraum als Datumsgrenzen. */
-export function rangeBounds(key: RangeKey, today: IsoDate, first: IsoDate | undefined): [IsoDate, IsoDate] {
+/**
+ * Sichtbarer Zeitraum als Datumsgrenzen. Ein eigener Zeitraum wird geordnet
+ * und endet spätestens heute; mindestens zwei Tage, damit das Diagramm Breite hat.
+ */
+export function rangeBounds(key: RangeKey, today: IsoDate, first: IsoDate | undefined, custom?: CustomRange): [IsoDate, IsoDate] {
+  if (key === 'custom' && custom && isIsoDate(custom.from) && isIsoDate(custom.to)) {
+    let [from, to] = custom.from <= custom.to ? [custom.from, custom.to] : [custom.to, custom.from];
+    if (to > today) to = today;
+    if (from > to) from = to;
+    if (from === to) from = addDays(to, -1);
+    return [from, to];
+  }
+  if (key === 'custom') key = '90';
   if (key === 'all') {
     const start = first && first < today ? first : addDays(today, -29);
     return [start, today];
