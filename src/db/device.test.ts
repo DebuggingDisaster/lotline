@@ -33,4 +33,19 @@ describe('Geräte-Datenbank', () => {
     expect(await b.autoBackup()).toMatchObject({ frequency: 'daily', keep: 5, lastRunAt: 123, enabled: true });
     b.close();
   });
+
+  it('Sync: legt Gerätekennung und Namen einmalig an und behält sie', async () => {
+    const name = `dev-${Math.random()}`;
+    const a = new DeviceDB(name);
+    const first = await a.sync();
+    expect(first.deviceId).toMatch(/^[0-9a-f]{8}$/);
+    expect(first).toMatchObject({ auto: true, dir: null, seen: {}, peers: {} });
+    await a.updateSync({ deviceName: 'Mein Laptop' });
+    a.close();
+    const b = new DeviceDB(name);
+    expect(await b.sync()).toMatchObject({ deviceId: first.deviceId, deviceName: 'Mein Laptop' });
+    // Backup-Einstellungen bleiben davon unberührt
+    expect((await b.autoBackup()).frequency).toBe('weekly');
+    b.close();
+  });
 });

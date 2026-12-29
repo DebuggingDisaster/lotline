@@ -42,8 +42,45 @@ export const DEFAULT_AUTO_BACKUP: AutoBackupConfig = {
   lastError: null,
 };
 
+/** Bekanntes anderes Gerät, aus dessen Sync-Datei zuletzt gelesen wurde. */
+export interface SyncPeer {
+  name: string;
+  /** Zeitpunkt, zu dem das andere Gerät seine Datei geschrieben hat (ISO). */
+  writtenAt: string;
+  /** Zeitpunkt des Einlesens (ms). */
+  readAt: number;
+}
+
+export interface SyncConfig {
+  key: 'sync';
+  /** Zufällige Kennung dieses Geräts; Teil des Dateinamens. */
+  deviceId: string;
+  deviceName: string;
+  /** Sync-Ordner (nur Chromium am Desktop), getrennt vom Backup-Ordner. */
+  dir: FileSystemDirectoryHandle | null;
+  dirName: string;
+  /** Automatisch abgleichen, solange die App offen ist. */
+  auto: boolean;
+  lastSyncAt: number | null;
+  lastError: string | null;
+  /** Prüfsumme des zuletzt geschriebenen Stands, um unnötiges Schreiben zu vermeiden. */
+  lastWrittenHash: string;
+  /** Dateiname → lastModified der zuletzt eingelesenen Fassung. */
+  seen: Record<string, number>;
+  peers: Record<string, SyncPeer>;
+}
+
+function defaultDeviceName(): string {
+  if (typeof matchMedia === 'undefined') return 'Gerät';
+  return matchMedia('(pointer: coarse)').matches ? 'Handy' : 'Laptop';
+}
+
+function newDeviceId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export class DeviceDB extends Dexie {
-  config!: EntityTable<AutoBackupConfig, 'key'>;
+  config!: EntityTable<AutoBackupConfig | SyncConfig, 'key'>;
 
   constructor(name = DEVICE_DB_NAME) {
     super(name);
@@ -52,12 +89,43 @@ export class DeviceDB extends Dexie {
   }
 
   async autoBackup(): Promise<AutoBackupConfig> {
-    return { ...DEFAULT_AUTO_BACKUP, ...((await this.config.get('autoBackup')) ?? {}) };
+    return { ...DEFAULT_AUTO_BACKUP, ...(((await this.config.get('autoBackup')) as AutoBackupConfig | undefined) ?? {}) };
+  }
+
+  /** Sync-Einstellungen; Kennung und Name werden beim ersten Aufruf angelegt. */
+  async sync(): Promise<SyncConfig> {
+    return this.transaction('rw', this.config, async () => {
+      const stored = (await this.config.get('sync')) as SyncConfig | undefined;
+      if (stored) return { ...stored };
+      const fresh: SyncConfig = {
+        key: 'sync',
+        deviceId: newDeviceId(),
+        deviceName: defaultDeviceName(),
+        dir: null,
+        dirName: '',
+        auto: true,
+        lastSyncAt: null,
+        lastError: null,
+        lastWrittenHash: '',
+        seen: {},
+        peers: {},
+      };
+      await this.config.put(fresh);
+      return { ...fresh };
+    });
+  }
+
+  async updateSync(changes: Partial<Omit<SyncConfig, 'key' | 'deviceId'>>): Promise<SyncConfig> {
+    return this.transaction('rw', this.config, async () => {
+      const next = { ...(await this.sync()), ...changes, key: 'sync' as const };
+      await this.config.put(next);
+      return next;
+    });
   }
 
   async updateAutoBackup(changes: Partial<Omit<AutoBackupConfig, 'key'>>): Promise<AutoBackupConfig> {
     return this.transaction('rw', this.config, async () => {
-      const next = { ...(await this.autoBackup()), ...changes, key: 'autoBackup' as const };
+      const next: AutoBackupConfig = { ...(await this.autoBackup()), ...changes, key: 'autoBackup' };
       await this.config.put(next);
       return next;
     });
