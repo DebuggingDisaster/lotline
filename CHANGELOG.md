@@ -4,6 +4,9 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Auswertung startet mit 30 Tagen
+- Die Auswertung zeigt beim Öffnen die letzten 30 Tage statt 90 Tage. Der Bericht bleibt bei 90 Tagen.
+
 ### Zuverlässigere automatische Backups (z. B. in einen Nextcloud-Ordner)
 - Jedes automatische Backup wird nach dem Schreiben zurückgelesen und geprüft; erst danach
   werden alte Backups aufgeräumt.

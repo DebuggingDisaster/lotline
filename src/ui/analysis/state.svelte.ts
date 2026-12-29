@@ -17,8 +17,8 @@ export const analysis = $state<{
   metricId: 'weight',
   compareA: 'weight',
   compareB: 'waist',
-  range: '90',
-  custom: { from: addDays(today(), -59), to: today() },
+  range: '30',
+  custom: { from: addDays(today(), -29), to: today() },
   showTags: true,
   previousYear: false,
 });

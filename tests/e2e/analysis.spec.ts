@@ -18,6 +18,7 @@ test('ein Wert: Punkt, Hinweis und fehlender Trend', async ({ page }) => {
 test('Diagramm mit Trend, Tooltip, Tastatur, Zoom und Zeitraum', async ({ page }) => {
   await seed(page, { days: 120, tagged: [10, 14] });
   await page.goto('./#/auswertung');
+  await expect(page.getByLabel('30 Tage')).toBeChecked();
   const chart = page.locator('.chart');
   await expect(chart.locator('canvas')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Trend' }).or(page.locator('#st-trend').locator('..'))).toContainText('pro Woche');
