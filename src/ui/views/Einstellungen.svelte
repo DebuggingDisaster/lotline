@@ -4,11 +4,13 @@
   import GoalSettings from '../settings/GoalSettings.svelte';
   import MetricSettings from '../settings/MetricSettings.svelte';
   import ReminderSettings from '../settings/ReminderSettings.svelte';
+  import StorageLocation from '../settings/StorageLocation.svelte';
   import StorageSettings from '../settings/StorageSettings.svelte';
   import TagSettings from '../settings/TagSettings.svelte';
   import { router } from '../router.svelte';
 
   const SECTIONS_TOC: [string, string][] = [
+    ['speicherort', 'Speicherort'],
     ['sicherung', 'Sicherung'],
     ['auto-backup', 'Autom. Backup'],
     ['ziele', 'Ziele'],
@@ -48,6 +50,7 @@
   <GoalSettings />
   <MetricSettings />
   <TagSettings />
+  <StorageLocation />
   <BackupSettings />
   <AutoBackupSettings />
   <ReminderSettings />

@@ -3,16 +3,9 @@
   import { device } from '../../db/device';
   import { FREQUENCIES, KEEP_OPTIONS, nextDueAt, type BackupFrequency } from '../../lib/autoBackup';
   import { formatDate, toIsoDate } from '../../lib/date';
-  import {
-    autoState,
-    chooseFolder,
-    folderSupported,
-    forgetFolder,
-    updateAutoBackupConfig,
-    writeToFolder,
-  } from '../autoBackup.svelte';
+  import { folderSupported, updateAutoBackupConfig, writeToFolder } from '../autoBackup.svelte';
   import { showToast } from '../dialogs.svelte';
-  import { exportJson } from '../exporting';
+  import { exportJson, savedMessage } from '../exporting';
   import { isIos } from '../files';
   import { live } from '../live.svelte';
 
@@ -26,29 +19,25 @@
   const day = (ms: number) => formatDate(toIsoDate(new Date(ms)));
   let busy = $state(false);
 
-  async function pick() {
+
+  async function now() {
     busy = true;
     try {
-      if (await chooseFolder()) {
-        // Gleich ein erstes Backup schreiben; so ist die Freigabe auch geprüft.
-        if (await writeToFolder(true)) showToast(`Backup gespeichert in „${autoState.config?.dirName}“.`, undefined, 4000);
+      if (c?.dir) {
+        if (await writeToFolder(true)) showToast(`Backup gespeichert in „${c.dirName}“.`, undefined, 4000);
+      } else {
+        const r = await exportJson();
+        if (r) showToast(savedMessage('Backup', r), undefined, 5000);
       }
-    } catch (e) {
-      console.error(e);
-      showToast('Der Ordner konnte nicht gewählt werden.');
     } finally {
       busy = false;
     }
   }
 
-  async function now() {
-    busy = true;
-    try {
-      const ok = c?.dir ? await writeToFolder(true) : await exportJson();
-      if (ok) showToast(c?.dir ? `Backup gespeichert in „${c.dirName}“.` : 'Backup erstellt.', undefined, 4000);
-    } finally {
-      busy = false;
-    }
+  function toLocation() {
+    const el = document.getElementById('speicherort');
+    el?.scrollIntoView({ block: 'start' });
+    el?.querySelector<HTMLElement>('h2')?.focus();
   }
 </script>
 
@@ -78,37 +67,31 @@
       </fieldset>
 
       <h3 class="sub">Speicherort</h3>
-      {#if folderSupported}
-        {#if c.dir}
-          <p>Ordner: <strong>{c.dirName}</strong></p>
-          <div class="row">
-            <button type="button" class="btn small" disabled={busy} onclick={pick}>Anderen Ordner wählen …</button>
-            <button type="button" class="btn small" disabled={busy} onclick={forgetFolder}>Ordner entfernen</button>
-          </div>
-          <label class="field inline">
-            <span>Aufbewahren</span>
-            <select value={c.keep} onchange={(e) => updateAutoBackupConfig({ keep: Number(e.currentTarget.value) })}>
-              {#each KEEP_OPTIONS as k (k)}<option value={k}>{k === 0 ? 'alle Backups' : `die letzten ${k} Backups`}</option>{/each}
-            </select>
-          </label>
-          <p class="muted small">
-            Die App schreibt bei Fälligkeit selbst eine Datei „lotlinie-auto-JJJJ-MM-TT.json“ in diesen Ordner, wenn sie
-            geöffnet ist. Ältere automatische Backups werden entfernt; andere Dateien bleiben unberührt. Nach einem Neustart
-            des Browsers fragt er manchmal einmal nach, ob die App den Ordner weiter nutzen darf.
-          </p>
-        {:else}
-          <p>Noch kein Ordner gewählt. Bis dahin erinnert die App auf der Startseite, wenn ein Backup fällig ist.</p>
-          <button type="button" class="btn" disabled={busy} onclick={pick}>Ordner wählen …</button>
-          <p class="muted small">
-            Gut geeignet ist ein Ordner, der ohnehin gesichert oder synchronisiert wird, etwa in deiner Cloud oder auf
-            einem USB-Stick.
-          </p>
-        {/if}
+      {#if folderSupported && c.dir}
+        <p>
+          Ordner <strong>„{c.dirName}“</strong>
+          (<button type="button" class="link-btn" onclick={toLocation}>ändern</button>)
+        </p>
+        <label class="field inline">
+          <span>Aufbewahren</span>
+          <select value={c.keep} onchange={(e) => updateAutoBackupConfig({ keep: Number(e.currentTarget.value) })}>
+            {#each KEEP_OPTIONS as k (k)}<option value={k}>{k === 0 ? 'alle Backups' : `die letzten ${k} Backups`}</option>{/each}
+          </select>
+        </label>
+        <p class="muted small">
+          Die App schreibt bei Fälligkeit selbst eine Datei „lotlinie-auto-JJJJ-MM-TT.json“ in diesen Ordner, wenn sie
+          geöffnet ist. Ältere automatische Backups werden entfernt; andere Dateien bleiben unberührt.
+        </p>
+      {:else if folderSupported}
+        <p>
+          Noch kein <button type="button" class="link-btn" onclick={toLocation}>Speicherort</button> gewählt. Bis dahin
+          erinnert die App auf der Startseite, wenn ein Backup fällig ist.
+        </p>
       {:else}
         <p>
           Dieser Browser erlaubt keinen festen Backup-Ordner. Wenn ein Backup fällig ist, erscheint auf der Startseite
-          ein Hinweis. „Jetzt sichern“ speichert die Datei dann
-          {isIos() ? 'über das Teilen-Menü: Dort lässt sich z. B. „In Dateien sichern“ und ein beliebiger Ordner wählen.' : 'als Download. Je nach Browser lässt sich dabei der Ort wählen, sonst landet sie im Download-Ordner.'}
+          ein Hinweis; „Jetzt sichern“ speichert die Datei dann
+          {isIos() ? 'über das Teilen-Menü.' : 'als Download.'}
         </p>
       {/if}
 

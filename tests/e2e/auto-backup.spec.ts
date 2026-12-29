@@ -70,9 +70,10 @@ test('Ordner wählen schreibt sofort ein Backup und räumt alte auf', async ({ p
   await page.goto('./#/einstellungen');
   const section = page.locator('#auto-backup');
   await section.getByRole('radio', { name: 'Täglich' }).check();
-  await section.getByRole('button', { name: 'Ordner wählen …' }).click();
-  await expect(page.locator('.toast')).toContainText('Backup gespeichert in „Backups“');
-  await expect(section).toContainText('Ordner: Backups');
+  await page.locator('#speicherort').getByRole('button', { name: 'Ordner wählen …' }).click();
+  await expect(page.locator('.toast')).toContainText('Automatisches Backup gespeichert in „Backups“');
+  await expect(section).toContainText('Ordner „Backups“');
+  await expect(page.locator('#speicherort .folder-name')).toHaveText('Backups');
 
   await section.getByLabel('Aufbewahren').selectOption('5');
   await section.getByRole('button', { name: 'Jetzt sichern' }).click();
@@ -102,7 +103,7 @@ test('ohne Ordner-Unterstützung: Erklärung statt Ordnerwahl', async ({ page })
   await page.goto('./#/einstellungen');
   const section = page.locator('#auto-backup');
   await expect(section).toContainText('erlaubt keinen festen Backup-Ordner');
-  await expect(section.getByRole('button', { name: 'Ordner wählen …' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ordner wählen …' })).toHaveCount(0);
   await section.getByRole('radio', { name: 'Monatlich' }).check();
   await expect
     .poll(() =>

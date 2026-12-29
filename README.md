@@ -16,15 +16,21 @@ sie verlassen es nur über einen Export, den du selbst auslöst. Kein Server, ke
 - Kalendererinnerung (.ics), Bericht zum Drucken oder als PDF
 - Offline nutzbar, Updates erst nach Bestätigung
 
-## Automatisches Backup
+## Speicherort und automatisches Backup
+
+Einstellungen → *Speicherort*: Ordner über den Ordnerdialog wählen. Danach landen alle Exporte
+(JSON, verschlüsselt, CSV, Kalenderdatei, Bericht, Bild) und die automatischen Backups dort;
+gleichnamige Dateien werden nicht überschrieben, sondern bekommen „(2)“ angehängt.
+Browser zeigen einer Web-App aus Sicherheitsgründen nur den Ordnernamen, nie den vollständigen
+Pfad, und erlauben keinen getippten Pfad.
 
 Einstellungen → *Automatisches Backup*. Häufigkeit: täglich, wöchentlich (Standard) oder monatlich.
 Ein Backup entsteht nur, wenn sich seit dem letzten Backup etwas geändert hat.
 
 | Browser | Verhalten |
 |---|---|
-| Chrome, Edge, Brave am Desktop | Ordner wählbar. Die App schreibt bei Fälligkeit selbst `lotlinie-auto-JJJJ-MM-TT.json` hinein, solange sie geöffnet ist, und behält die letzten 5, 10, 20 oder alle automatischen Backups. Nach einem Browser-Neustart fragt der Browser manchmal einmal nach der Freigabe; die Startseite zeigt dann einen Hinweis. |
-| iPhone, Android, Firefox, Safari | Kein fester Ordner möglich. Bei Fälligkeit erscheint auf der Startseite ein Hinweis; „Jetzt sichern“ speichert per Download bzw. Teilen-Menü (dort z. B. „In Dateien sichern“). |
+| Chrome, Edge, Brave am Desktop | Speicherort wählbar. Die App schreibt bei Fälligkeit selbst `lotlinie-auto-JJJJ-MM-TT.json` hinein, solange sie geöffnet ist, und behält die letzten 5, 10, 20 oder alle automatischen Backups. Nach einem Browser-Neustart fragt der Browser manchmal einmal nach der Freigabe; die Startseite zeigt dann einen Hinweis. |
+| iPhone, Android, Firefox, Safari | Kein fester Ordner möglich; Exporte gehen in den Download-Ordner bzw. ins Teilen-Menü. Bei Fälligkeit erscheint auf der Startseite ein Hinweis; „Jetzt sichern“ speichert per Download bzw. Teilen-Menü (dort z. B. „In Dateien sichern“). |
 
 Automatische Backups sind unverschlüsselt, weil das Passwort nirgends gespeichert wird.
 Die Ordner-Freigabe liegt in einer eigenen Geräte-Datenbank (`lotlinie-geraet`), nicht in Exporten.

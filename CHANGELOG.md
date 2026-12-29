@@ -4,6 +4,15 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Speicherort für Backups und Exporte
+- Einstellungen → *Speicherort*: Ordner über den Ordnerdialog wählen, ändern oder entfernen;
+  der Ordnername wird angezeigt, dazu, ob der Zugriff erlaubt ist.
+- Alle Exporte (JSON, verschlüsselt, CSV, Kalenderdatei, Bericht, Bild) landen dort,
+  abschaltbar für manuelle Exporte. Gleichnamige Dateien werden nie überschrieben („(2)“).
+- Das automatische Backup nutzt denselben Ordner.
+- Grenzen: nur Chrome, Edge, Brave am Desktop. Browser zeigen nur den Ordnernamen,
+  nicht den vollständigen Pfad, und erlauben keinen getippten Pfad.
+
 ### Diagramm als Bild teilen
 - Auswertung → *Als Bild teilen*: PNG mit Titel, Zeitraum, sichtbaren Diagrammen
   (auch Vergleich), Legende in Worten und Fußzeile. Auf Handy und Tablet über das
