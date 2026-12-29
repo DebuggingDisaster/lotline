@@ -1,8 +1,7 @@
 <script lang="ts">
-  import { store } from '../../db';
   import { cryptoAvailable, encryptText } from '../../lib/crypto';
   import { showToast } from '../dialogs.svelte';
-  import { backupJson, exportFilename, saveExport, savedMessage } from '../exporting';
+  import { backupJson, exportFilename, markSaved, saveExport, savedMessage } from '../exporting';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -34,7 +33,7 @@
       pw1 = pw2 = '';
       const r = await saveExport(JSON.stringify(file, null, 2), exportFilename('encrypted'), 'application/json');
       if (r) {
-        await store.markBackup();
+        await markSaved(r);
         showToast(savedMessage('Verschlüsseltes Backup', r), undefined, 5000);
         dialog.close();
       }

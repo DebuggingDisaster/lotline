@@ -54,8 +54,18 @@ export async function backupJson(): Promise<string> {
 
 export async function exportJson(): Promise<SaveResult | null> {
   const r = await saveExport(await backupJson(), exportFilename('json'), 'application/json');
-  if (r) await store.markBackup();
+  if (r) await markSaved(r);
   return r;
+}
+
+/**
+ * Backup vermerken. Landete es im gewählten Ordner, zählt es auch als Ordner-Backup
+ * (das automatische Backup wird dann erst nach dem nächsten Intervall fällig).
+ */
+export async function markSaved(r: SaveResult): Promise<void> {
+  const now = Date.now();
+  await store.markBackup(now);
+  if (r.folder) await device.updateAutoBackup({ lastRunAt: now, lastError: null });
 }
 
 export async function exportCsv(): Promise<SaveResult | null> {

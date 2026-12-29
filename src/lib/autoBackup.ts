@@ -63,3 +63,24 @@ export function filesToDelete(names: readonly string[], keep: number): string[] 
   const auto = names.filter((n) => AUTO_FILE.test(n)).sort();
   return auto.slice(0, Math.max(0, auto.length - keep));
 }
+
+/**
+ * Prüft, ob eine geschriebene Backup-Datei vollständig und lesbar ist:
+ * Der zurückgelesene Inhalt muss exakt dem geschriebenen entsprechen und
+ * ein Backup dieser App sein.
+ */
+export function verifyBackupText(written: string, readBack: string): boolean {
+  if (readBack !== written) return false;
+  try {
+    const json = JSON.parse(readBack) as { app?: unknown; schemaVersion?: unknown; data?: unknown };
+    return json.app === APP.id && typeof json.schemaVersion === 'number' && typeof json.data === 'object' && json.data !== null;
+  } catch {
+    return false;
+  }
+}
+
+/** Automatische Backups im Ordner: Anzahl und neuestes (nach Dateiname). */
+export function summarizeAutoBackups(names: readonly string[]): { count: number; newest: string | null } {
+  const auto = names.filter((n) => AUTO_FILE.test(n)).sort();
+  return { count: auto.length, newest: auto.at(-1) ?? null };
+}

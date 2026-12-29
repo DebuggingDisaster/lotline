@@ -91,6 +91,10 @@ test('Ordner wählen schreibt sofort ein Backup und räumt alte auf', async ({ p
   expect(JSON.parse(files[today]!)).toMatchObject({ app: 'lotlinie', schemaVersion: 1 });
   expect(files[today]).toContain('80.4');
 
+  // Kontrolle zeigt, was tatsächlich im Ordner liegt
+  await page.goto('./#/einstellungen');
+  await expect(page.locator('#auto-backup .check-line')).toContainText('liegen 5 automatische Backups, das neueste vom');
+
   // Kein Hinweis mehr auf der Startseite
   await page.goto('./');
   await expect(page.getByRole('complementary', { name: 'Hinweis zur Sicherung' })).toBeHidden();
@@ -128,4 +132,40 @@ test('ausschalten: Hinweis erst nach 30 Tagen bzw. wenn noch nie gesichert', asy
   await expect(page.locator('#auto-backup').getByRole('radio', { name: 'Wöchentlich' })).toHaveCount(0);
   await page.goto('./');
   await expect(page.getByRole('complementary', { name: 'Hinweis zur Sicherung' })).toContainText('noch keine Sicherung');
+});
+
+test('ein Download verschiebt das automatische Backup im Ordner nicht', async ({ page }) => {
+  await mockPicker(page);
+  await page.goto('./#/einstellungen');
+  await page.locator('#speicherort').getByRole('button', { name: 'Ordner wählen …' }).click();
+  await expect(page.locator('#speicherort .folder-name')).toHaveText('Backups');
+  // Manuelle Exporte nicht in den Ordner, sondern als Download; warten, bis gespeichert
+  await page.locator('#speicherort').getByLabel('Auch manuelle Exporte in diesen Ordner speichern').uncheck();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const req = indexedDB.open('lotlinie-geraet');
+        const db: IDBDatabase = await new Promise((r) => (req.onsuccess = () => r(req.result)));
+        const get = db.transaction('config').objectStore('config').get('autoBackup');
+        const v = await new Promise<{ exportToFolder?: boolean } | undefined>((r) => (get.onsuccess = () => r(get.result)));
+        db.close();
+        return v?.exportToFolder;
+      }),
+    )
+    .toBe(false);
+
+  await addValue(page, '80');
+  await page.goto('./#/einstellungen');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Backup exportieren (JSON)' }).click();
+  await download;
+  await expect(page.locator('#auto-backup .check-line')).toContainText('noch kein automatisches Backup');
+
+  // Beim nächsten Start schreibt die App das fällige Ordner-Backup trotzdem.
+  await page.reload();
+  await expect
+    .poll(async () => Object.keys(await listFolder(page)).some((n) => n.startsWith('lotlinie-auto-')), { timeout: 10_000 })
+    .toBe(true);
+  await page.goto('./#/einstellungen');
+  await expect(page.locator('#auto-backup .check-line')).toContainText('liegt 1 automatisches Backup');
 });

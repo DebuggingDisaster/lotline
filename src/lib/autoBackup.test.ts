@@ -53,3 +53,23 @@ describe('Dateien', () => {
     expect(filesToDelete(names, 0)).toEqual([]);
   });
 });
+
+describe('Prüfung und Übersicht', () => {
+  it('erkennt vollständige und beschädigte Backups', async () => {
+    const { verifyBackupText } = await import('./autoBackup');
+    const ok = JSON.stringify({ app: 'lotlinie', schemaVersion: 1, exportedAt: 'x', data: {} });
+    expect(verifyBackupText(ok, ok)).toBe(true);
+    expect(verifyBackupText(ok, ok.slice(0, -5))).toBe(false);
+    expect(verifyBackupText(ok, '')).toBe(false);
+    const foreign = JSON.stringify({ app: 'anderes', schemaVersion: 1, data: {} });
+    expect(verifyBackupText(foreign, foreign)).toBe(false);
+  });
+  it('zählt automatische Backups und nennt das neueste', async () => {
+    const { summarizeAutoBackups } = await import('./autoBackup');
+    expect(summarizeAutoBackups(['lotlinie-auto-2026-12-01.json', 'x.txt', 'lotlinie-auto-2026-12-29.json', 'lotlinie-2026-12-30.json'])).toEqual({
+      count: 2,
+      newest: 'lotlinie-auto-2026-12-29.json',
+    });
+    expect(summarizeAutoBackups([])).toEqual({ count: 0, newest: null });
+  });
+});

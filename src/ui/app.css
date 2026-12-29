@@ -1771,3 +1771,37 @@ a.cal-day:hover {
   font-family: var(--font-num);
   overflow-wrap: anywhere;
 }
+
+.check-line {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.check-line > span {
+  font-weight: 700;
+}
+
+.tips {
+  margin: 0.5rem 0;
+}
+
+.tips summary {
+  cursor: pointer;
+  font-weight: 500;
+  min-height: 2rem;
+}
+
+.tips ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.tips li + li {
+  margin-top: 0.35rem;
+}

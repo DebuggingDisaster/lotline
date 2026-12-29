@@ -11,7 +11,8 @@
  */
 import { device, type AutoBackupConfig } from '../db/device';
 import { store } from '../db';
-import { autoBackupFilename, filesToDelete, isDue } from '../lib/autoBackup';
+import { liveQuery } from 'dexie';
+import { autoBackupFilename, filesToDelete, isDue, summarizeAutoBackups, verifyBackupText } from '../lib/autoBackup';
 import { showToast } from './dialogs.svelte';
 import { backupJson } from './exporting';
 import { chooseFolder as pickFolder, forgetFolder as dropFolder, listFiles, permission, writeToChosenFolder } from './folder.svelte';
@@ -25,14 +26,35 @@ export const autoState = $state<{
   /** Der Ordner ist gewählt, aber der Browser verlangt eine Bestätigung. */
   needsPermission: boolean;
   running: boolean;
-}>({ config: null, due: false, needsPermission: false, running: false });
+  /** Kontrolle: automatische Backups, die tatsächlich im Ordner liegen. */
+  folder: { count: number; newest: string | null; newestAt: number | null } | null;
+}>({ config: null, due: false, needsPermission: false, running: false, folder: null });
+
+/**
+ * Grundlage der Fälligkeit: Mit Ordner zählt nur, was tatsächlich im Ordner
+ * gelandet ist (lastRunAt); ein Download verschiebt das Ordner-Backup also nicht.
+ * Ohne Ordner zählt jedes Backup.
+ */
+function lastSafeBackup(config: AutoBackupConfig, lastBackupAt: number | null): number | null {
+  return config.dir ? config.lastRunAt : lastBackupAt;
+}
 
 /** Lädt Einstellungen und Fälligkeit neu. */
 export async function refreshAutoBackup(): Promise<void> {
   const [config, settings, lastChangeAt] = await Promise.all([device.autoBackup(), store.settings(), store.lastChangeAt()]);
   autoState.config = config;
-  autoState.due = config.enabled && isDue({ lastChangeAt, lastBackupAt: settings.lastBackupAt, frequency: config.frequency, now: Date.now() });
+  autoState.due =
+    config.enabled &&
+    isDue({ lastChangeAt, lastBackupAt: lastSafeBackup(config, settings.lastBackupAt), frequency: config.frequency, now: Date.now() });
   autoState.needsPermission = !!config.dir && (await permission(config.dir, false)) !== 'granted';
+  autoState.folder = config.dir && !autoState.needsPermission ? await inspectFolder(config.dir).catch(() => null) : null;
+}
+
+/** Liest den Ordner und fasst die automatischen Backups zusammen (zur Kontrolle). */
+async function inspectFolder(dir: FileSystemDirectoryHandle): Promise<NonNullable<typeof autoState.folder>> {
+  const { count, newest } = summarizeAutoBackups(await listFiles(dir));
+  const newestAt = newest ? (await (await dir.getFileHandle(newest)).getFile()).lastModified : null;
+  return { count, newest, newestAt };
 }
 
 /**
@@ -46,11 +68,16 @@ export async function writeToFolder(interactive: boolean): Promise<boolean> {
   autoState.running = true;
   try {
     // Je Tag eine Datei; ein zweites automatisches Backup am selben Tag ersetzt die erste.
-    const written = await writeToChosenFolder(autoBackupFilename(), await backupJson(), { interactive, overwrite: true });
+    const content = await backupJson();
+    const written = await writeToChosenFolder(autoBackupFilename(), content, { interactive, overwrite: true });
     if (!written) {
       autoState.needsPermission = true;
       return false;
     }
+    // Zurücklesen und vergleichen. Erst danach alte Backups aufräumen, damit nie
+    // ein gutes Backup gelöscht wird, während das neue fehlerhaft ist.
+    const readBack = await (await (await config.dir.getFileHandle(written)).getFile()).text();
+    if (!verifyBackupText(content, readBack)) throw new Error('verify');
     if (config.keep > 0) {
       for (const old of filesToDelete(await listFiles(config.dir), config.keep)) await config.dir.removeEntry(old);
     }
@@ -64,7 +91,9 @@ export async function writeToFolder(interactive: boolean): Promise<boolean> {
         ? 'Der Ordner wurde nicht gefunden. Bitte neu wählen.'
         : e instanceof DOMException && e.name === 'NotAllowedError'
           ? 'Der Zugriff auf den Ordner wurde verweigert.'
-          : 'Das Backup konnte nicht geschrieben werden.';
+          : e instanceof Error && e.message === 'verify'
+            ? 'Das Backup wurde geschrieben, ließ sich aber nicht fehlerfrei zurücklesen. Bitte den Ordner prüfen.'
+            : 'Das Backup konnte nicht geschrieben werden.';
     console.error(e);
     await device.updateAutoBackup({ lastError: message });
     return false;
@@ -109,5 +138,18 @@ export function startAutoBackup(): void {
   setInterval(() => void runAutoBackupIfDue(), 30 * 60 * 1000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void runAutoBackupIfDue();
+  });
+  // Auch nach eigenen Änderungen prüfen (mit kurzer Pause, damit nicht jede Eingabe schreibt).
+  let first = true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  liveQuery(() => store.lastChangeAt()).subscribe({
+    next: () => {
+      if (first) {
+        first = false;
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => void runAutoBackupIfDue(), 60_000);
+    },
   });
 }

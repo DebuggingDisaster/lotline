@@ -4,6 +4,19 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Zuverlässigere automatische Backups (z. B. in einen Nextcloud-Ordner)
+- Jedes automatische Backup wird nach dem Schreiben zurückgelesen und geprüft; erst danach
+  werden alte Backups aufgeräumt.
+- Mit Ordner zählt für die Fälligkeit nur, was tatsächlich im Ordner liegt; ein Download
+  verschiebt das Ordner-Backup nicht mehr.
+- Geprüft wird beim Start, alle 30 Minuten, beim Zurückkehren zur App und kurz nach Änderungen.
+- Kontrolle in den Einstellungen: Anzahl der automatischen Backups im Ordner und Zeitpunkt
+  des neuesten; Hinweise „So läuft es zuverlässig“.
+
+### Synchronisation entfernt
+- Die kurzzeitig vorhandene Synchronisation zwischen Geräten wurde wieder entfernt.
+- **Datenbank-Version 3** entfernt die dafür angelegten Löschvermerke; alle Daten bleiben erhalten.
+
 ### Speicherort für Backups und Exporte
 - Einstellungen → *Speicherort*: Ordner über den Ordnerdialog wählen, ändern oder entfernen;
   der Ordnername wird angezeigt, dazu, ob der Zugriff erlaubt ist.

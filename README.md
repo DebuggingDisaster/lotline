@@ -32,6 +32,12 @@ Ein Backup entsteht nur, wenn sich seit dem letzten Backup etwas geändert hat.
 | Chrome, Edge, Brave am Desktop | Speicherort wählbar. Die App schreibt bei Fälligkeit selbst `lotlinie-auto-JJJJ-MM-TT.json` hinein, solange sie geöffnet ist, und behält die letzten 5, 10, 20 oder alle automatischen Backups. Nach einem Browser-Neustart fragt der Browser manchmal einmal nach der Freigabe; die Startseite zeigt dann einen Hinweis. |
 | iPhone, Android, Firefox, Safari | Kein fester Ordner möglich; Exporte gehen in den Download-Ordner bzw. ins Teilen-Menü. Bei Fälligkeit erscheint auf der Startseite ein Hinweis; „Jetzt sichern“ speichert per Download bzw. Teilen-Menü (dort z. B. „In Dateien sichern“). |
 
+Zuverlässigkeit: Jedes automatische Backup wird zurückgelesen und geprüft, bevor alte entfernt
+werden. Die Einstellungen zeigen, wie viele automatische Backups im Ordner liegen und von wann das
+neueste ist. Da eine Web-App nicht im Hintergrund läuft, entstehen Backups nur, wenn die App
+geöffnet wird; ein verpasstes Backup wird beim nächsten Öffnen sofort nachgeholt. Für einen
+Nextcloud-Ordner genügt es, ihn vom Nextcloud-Client synchronisieren zu lassen.
+
 Automatische Backups sind unverschlüsselt, weil das Passwort nirgends gespeichert wird.
 Die Ordner-Freigabe liegt in einer eigenen Geräte-Datenbank (`lotlinie-geraet`), nicht in Exporten.
 

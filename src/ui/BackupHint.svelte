@@ -19,7 +19,8 @@
   const info = live(async () => {
     const [config, s, last] = await Promise.all([device.autoBackup(), store.settings(), store.lastChangeAt()]);
     const due = config.enabled
-      ? isDue({ lastChangeAt: last, lastBackupAt: s.lastBackupAt, frequency: config.frequency, now: Date.now() })
+      ? // Mit Ordner zählt nur das letzte Backup im Ordner, sonst jedes Backup.
+        isDue({ lastChangeAt: last, lastBackupAt: config.dir ? config.lastRunAt : s.lastBackupAt, frequency: config.frequency, now: Date.now() })
       : last > 0 && (s.lastBackupAt === null || (last > s.lastBackupAt && Date.now() - s.lastBackupAt >= 30 * DAY));
     return { config, due, never: s.lastBackupAt === null };
   });
