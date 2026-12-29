@@ -10,7 +10,7 @@
   import { isDue } from '../lib/autoBackup';
   import { autoState, writeToFolder } from './autoBackup.svelte';
   import { showToast } from './dialogs.svelte';
-  import { exportJson } from './exporting';
+  import { exportJson, savedMessage } from './exporting';
   import { live } from './live.svelte';
   import { router } from './router.svelte';
 
@@ -42,8 +42,9 @@
     try {
       if (kind === 'permission' || kind === 'error') {
         if (await writeToFolder(true)) showToast(`Backup gespeichert in „${info.value?.config.dirName}“.`, undefined, 4000);
-      } else if (await exportJson()) {
-        showToast('Backup erstellt.', undefined, 4000);
+      } else {
+        const r = await exportJson();
+        if (r) showToast(savedMessage('Backup', r), undefined, 5000);
       }
     } finally {
       busy = false;

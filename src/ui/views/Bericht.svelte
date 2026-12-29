@@ -16,7 +16,9 @@
     type Point,
   } from '../../lib/trend';
   import TrendChart from '../chart/TrendChart.svelte';
-  import { isIos, isStandalone, saveFile } from '../files';
+  import { showToast } from '../dialogs.svelte';
+  import { saveExport, savedMessage } from '../exporting';
+  import { isIos, isStandalone } from '../files';
   import { live } from '../live.svelte';
   import { router } from '../router.svelte';
 
@@ -97,7 +99,8 @@
       })
       .join('\n');
     const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${APP.name} Bericht ${today}</title><style>${css}</style></head><body class="print-file">${clone.outerHTML}</body></html>`;
-    await saveFile(html, `${APP.id}-bericht-${today}.html`, 'text/html;charset=utf-8');
+    const r = await saveExport(html, `${APP.id}-bericht-${today}.html`, 'text/html;charset=utf-8', { preferShare: true });
+    if (r) showToast(savedMessage('Bericht', r), undefined, 5000);
   }
 </script>
 

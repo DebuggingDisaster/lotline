@@ -6,7 +6,7 @@
   import { APP } from '../../../app.config';
   import { composeChartImage, slug } from '../chart/chartImage';
   import { showToast } from '../dialogs.svelte';
-  import { shareOrSave } from '../files';
+  import { saveExport, savedMessage } from '../exporting';
   import type { Day, Metric } from '../../lib/model';
   import { sortPoints, trend as computeTrend, type Point } from '../../lib/trend';
   import { analysis } from '../analysis/state.svelte';
@@ -112,7 +112,8 @@
         footer: `Erstellt mit ${APP.name} am ${formatDate(today)}`,
       });
       const name = `${APP.id}-diagramm-${shownMetrics.map((m) => slug(m.name)).join('-')}-${today}.png`;
-      if (await shareOrSave(blob, name, 'image/png')) showToast('Bild erstellt.', undefined, 3000);
+      const r = await saveExport(blob, name, 'image/png', { preferShare: true });
+      if (r) showToast(savedMessage('Bild', r), undefined, 4000);
     } catch (e) {
       console.error(e);
       showToast('Das Bild konnte nicht erstellt werden.');

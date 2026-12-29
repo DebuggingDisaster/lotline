@@ -2,8 +2,7 @@
   import { store } from '../../db';
   import { cryptoAvailable, encryptText } from '../../lib/crypto';
   import { showToast } from '../dialogs.svelte';
-  import { backupJson, exportFilename } from '../exporting';
-  import { saveFile } from '../files';
+  import { backupJson, exportFilename, saveExport, savedMessage } from '../exporting';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -33,10 +32,10 @@
       const file = await encryptText(await backupJson(), pw1);
       // Passwort sofort vergessen; es wird nirgends gespeichert.
       pw1 = pw2 = '';
-      const ok = await saveFile(JSON.stringify(file, null, 2), exportFilename('encrypted'), 'application/json');
-      if (ok) {
+      const r = await saveExport(JSON.stringify(file, null, 2), exportFilename('encrypted'), 'application/json');
+      if (r) {
         await store.markBackup();
-        showToast('Verschlüsseltes Backup erstellt.', undefined, 4000);
+        showToast(savedMessage('Verschlüsseltes Backup', r), undefined, 5000);
         dialog.close();
       }
     } catch (err) {

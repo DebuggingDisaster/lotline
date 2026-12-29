@@ -2,7 +2,7 @@
   import { store } from '../../db';
   import { formatDate, toIsoDate } from '../../lib/date';
   import { showToast } from '../dialogs.svelte';
-  import { exportCsv, exportJson } from '../exporting';
+  import { exportCsv, exportJson, savedMessage, type SaveResult } from '../exporting';
   import { importState } from '../importState.svelte';
   import { live } from '../live.svelte';
   import { router } from '../router.svelte';
@@ -13,10 +13,11 @@
   const settings = live(() => store.settings());
   let busy = $state(false);
 
-  async function run(fn: () => Promise<boolean>, message: string) {
+  async function run(fn: () => Promise<SaveResult | null>, what: string) {
     busy = true;
     try {
-      if (await fn()) showToast(message, undefined, 4000);
+      const r = await fn();
+      if (r) showToast(savedMessage(what, r), undefined, 5000);
     } catch (e) {
       console.error(e);
       showToast('Export fehlgeschlagen.');
@@ -45,13 +46,13 @@
     {/if}
   </p>
   <div class="button-grid">
-    <button type="button" class="btn primary" disabled={busy} onclick={() => run(exportJson, 'Backup erstellt.')}>
+    <button type="button" class="btn primary" disabled={busy} onclick={() => run(exportJson, 'Backup')}>
       Backup exportieren (JSON)
     </button>
     <button type="button" class="btn" disabled={busy} onclick={() => (encrypting = true)}>
       Verschlüsseltes Backup …
     </button>
-    <button type="button" class="btn" disabled={busy} onclick={() => run(exportCsv, 'Tabelle exportiert.')}>
+    <button type="button" class="btn" disabled={busy} onclick={() => run(exportCsv, 'Tabelle')}>
       Tabelle exportieren (CSV)
     </button>
     <label class="btn file-btn">

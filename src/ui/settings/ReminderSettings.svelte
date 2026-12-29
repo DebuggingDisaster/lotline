@@ -2,7 +2,7 @@
   import { today } from '../../lib/date';
   import { buildIcs, reminderFilename, WEEKDAYS } from '../../lib/ics';
   import { showToast } from '../dialogs.svelte';
-  import { saveFile } from '../files';
+  import { saveExport, savedMessage } from '../exporting';
   import { router } from '../router.svelte';
 
   let frequency = $state<'daily' | 'weekly'>('daily');
@@ -12,9 +12,8 @@
   async function download(e: SubmitEvent) {
     e.preventDefault();
     const ics = buildIcs({ frequency, weekday, time }, today(), new Date());
-    if (await saveFile(ics, reminderFilename(), 'text/calendar;charset=utf-8')) {
-      showToast('Kalenderdatei erstellt. Jetzt in der Kalender-App öffnen.', undefined, 6000);
-    }
+    const r = await saveExport(ics, reminderFilename(), 'text/calendar;charset=utf-8');
+    if (r) showToast(`${savedMessage('Kalenderdatei', r)} Jetzt in der Kalender-App öffnen.`, undefined, 6000);
   }
 </script>
 
