@@ -1771,3 +1771,15 @@ a.cal-day:hover {
   font-family: var(--font-num);
   overflow-wrap: anywhere;
 }
+
+.steps {
+  display: grid;
+  gap: 0.75rem;
+  padding-left: 1.25rem;
+  margin: 0 0 0.75rem;
+}
+
+.steps li > span {
+  display: block;
+  margin-top: 0.25rem;
+}

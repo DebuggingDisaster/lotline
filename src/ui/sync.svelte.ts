@@ -189,6 +189,8 @@ let writeTimer: ReturnType<typeof setTimeout> | undefined;
 export function startSync(): void {
   if (started) return;
   started = true;
+  // Gerätekennung beim Start anlegen (außerhalb von Live-Abfragen).
+  void device.sync();
   const auto = async () => {
     const cfg = await device.sync();
     if (cfg.auto && cfg.dir) await syncWithFolder(false);

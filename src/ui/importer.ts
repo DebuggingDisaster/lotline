@@ -1,5 +1,6 @@
 import { looksLikeBackup, parseBackup } from '../lib/backup';
 import { ENCRYPTED_FORMAT } from '../lib/crypto';
+import { looksLikeSyncFile } from '../lib/sync';
 import { looksLikeOwnCsv, parseOwnCsv } from '../lib/csv-export';
 import { ImportError, type ImportData } from '../lib/import/types';
 
@@ -28,6 +29,11 @@ export async function detect(file: File): Promise<Detected> {
       throw new ImportError('Die Datei ist beschädigt (kein gültiges JSON).');
     }
     if (isEncrypted(json)) return { kind: 'encrypted', json };
+    if (looksLikeSyncFile(json)) {
+      throw new ImportError(
+        'Das ist eine Sync-Datei, kein Backup. Sync-Dateien bitte unter Einstellungen → Synchronisation einlesen.',
+      );
+    }
     if (looksLikeBackup(json)) return { kind: 'data', data: parseBackup(json), label: 'Backup' };
     throw new ImportError('Die JSON-Datei ist kein Backup dieser App.');
   }

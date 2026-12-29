@@ -6,6 +6,7 @@
   import ReminderSettings from '../settings/ReminderSettings.svelte';
   import StorageLocation from '../settings/StorageLocation.svelte';
   import StorageSettings from '../settings/StorageSettings.svelte';
+  import SyncSettings from '../settings/SyncSettings.svelte';
   import TagSettings from '../settings/TagSettings.svelte';
   import { router } from '../router.svelte';
 
@@ -13,6 +14,7 @@
     ['speicherort', 'Speicherort'],
     ['sicherung', 'Sicherung'],
     ['auto-backup', 'Autom. Backup'],
+    ['sync', 'Synchronisation'],
     ['ziele', 'Ziele'],
     ['messgroessen', 'Messgrößen'],
     ['tags', 'Tags'],
@@ -53,6 +55,7 @@
   <StorageLocation />
   <BackupSettings />
   <AutoBackupSettings />
+  <SyncSettings />
   <ReminderSettings />
   <StorageSettings />
   <ThemeSettings />

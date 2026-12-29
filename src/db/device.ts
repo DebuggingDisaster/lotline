@@ -92,6 +92,14 @@ export class DeviceDB extends Dexie {
     return { ...DEFAULT_AUTO_BACKUP, ...(((await this.config.get('autoBackup')) as AutoBackupConfig | undefined) ?? {}) };
   }
 
+  /**
+   * Nur lesen (z. B. in Live-Abfragen, die nicht schreiben dürfen).
+   * undefined, solange sync() noch nie aufgerufen wurde.
+   */
+  async syncIfExists(): Promise<SyncConfig | undefined> {
+    return (await this.config.get('sync')) as SyncConfig | undefined;
+  }
+
   /** Sync-Einstellungen; Kennung und Name werden beim ersten Aufruf angelegt. */
   async sync(): Promise<SyncConfig> {
     return this.transaction('rw', this.config, async () => {
