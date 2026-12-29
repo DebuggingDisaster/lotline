@@ -14,15 +14,3 @@ export function uniqueName(name: string, existing: ReadonlySet<string>): string 
     if (!existing.has(candidate)) return candidate;
   }
 }
-
-/** Für Dateinamen: "Körperfett (%)" → "koerperfett". */
-export function slug(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/ä/g, 'ae')
-    .replace(/ö/g, 'oe')
-    .replace(/ü/g, 'ue')
-    .replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-}

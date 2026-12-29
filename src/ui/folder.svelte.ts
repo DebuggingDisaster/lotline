@@ -24,48 +24,17 @@ export async function listFiles(dir: FileSystemDirectoryHandle): Promise<string[
   return names;
 }
 
-/**
- * Ordnerdialog öffnen (nur aus einem Klick heraus). null = abgebrochen.
- * `id` lässt den Browser sich je Zweck den zuletzt gewählten Ort merken.
- */
-export async function pickDirectory(id: 'lotlinie-backup' | 'lotlinie-sync'): Promise<FileSystemDirectoryHandle | null> {
-  if (!window.showDirectoryPicker) return null;
+/** Ordner wählen und merken (nur aus einem Klick heraus aufrufen). false = abgebrochen. */
+export async function chooseFolder(): Promise<boolean> {
+  if (!window.showDirectoryPicker) return false;
+  let dir: FileSystemDirectoryHandle;
   try {
-    return await window.showDirectoryPicker({ id, mode: 'readwrite', startIn: 'documents' });
+    dir = await window.showDirectoryPicker({ id: 'lotlinie-backup', mode: 'readwrite', startIn: 'documents' });
   } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') return null;
+    if (e instanceof DOMException && e.name === 'AbortError') return false;
     throw e;
   }
-}
-
-/** Fehler, wenn Backup- und Sync-Ordner derselbe Ordner wären. */
-export class SameFolderError extends Error {
-  override name = 'SameFolderError';
-}
-
-async function same(a: FileSystemDirectoryHandle | null, b: FileSystemDirectoryHandle): Promise<boolean> {
-  return !!a && (await a.isSameEntry(b));
-}
-
-/** Backup-Ordner wählen und merken. false = abgebrochen. */
-export async function chooseFolder(): Promise<boolean> {
-  const dir = await pickDirectory('lotlinie-backup');
-  if (!dir) return false;
-  if (await same((await device.sync()).dir, dir)) {
-    throw new SameFolderError('Das ist der Sync-Ordner. Backups bitte in einem eigenen Ordner speichern.');
-  }
   await device.updateAutoBackup({ dir, dirName: dir.name, lastError: null });
-  return true;
-}
-
-/** Sync-Ordner wählen und merken. false = abgebrochen. */
-export async function chooseSyncFolder(): Promise<boolean> {
-  const dir = await pickDirectory('lotlinie-sync');
-  if (!dir) return false;
-  if (await same((await device.autoBackup()).dir, dir)) {
-    throw new SameFolderError('Das ist der Backup-Ordner. Für die Synchronisation bitte einen eigenen Ordner wählen.');
-  }
-  await device.updateSync({ dir, dirName: dir.name, lastError: null, seen: {}, lastWrittenHash: '' });
   return true;
 }
 
@@ -86,16 +55,7 @@ export interface WriteOptions {
  * Fehler beim Schreiben (Ordner gelöscht usw.) werden weitergereicht.
  */
 export async function writeToChosenFolder(name: string, content: string | Blob, opts: WriteOptions): Promise<string | null> {
-  return writeToFolder((await device.autoBackup()).dir, name, content, opts);
-}
-
-/** Wie writeToChosenFolder, für einen beliebigen Ordner (z. B. den Sync-Ordner). */
-export async function writeToFolder(
-  dir: FileSystemDirectoryHandle | null,
-  name: string,
-  content: string | Blob,
-  opts: WriteOptions,
-): Promise<string | null> {
+  const { dir } = await device.autoBackup();
   if (!dir) return null;
   if ((await permission(dir, opts.interactive)) !== 'granted') return null;
   const finalName = opts.overwrite ? name : uniqueName(name, new Set(await listFiles(dir)));

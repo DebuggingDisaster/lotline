@@ -8,7 +8,7 @@
   import { refreshAutoBackup, runAutoBackupIfDue } from '../autoBackup.svelte';
   import { showToast } from '../dialogs.svelte';
   import { isIos } from '../files';
-  import { chooseFolder, folderSupported, forgetFolder, permission, SameFolderError } from '../folder.svelte';
+  import { chooseFolder, folderSupported, forgetFolder, permission } from '../folder.svelte';
   import { live } from '../live.svelte';
 
   const config = live(() => device.autoBackup());
@@ -31,11 +31,8 @@
         showToast(`Speicherort: „${cfg.dirName}“.`, undefined, 4000);
       }
     } catch (e) {
-      if (e instanceof SameFolderError) showToast(e.message, undefined, 6000);
-      else {
-        console.error(e);
-        showToast('Der Ordner konnte nicht gewählt werden.');
-      }
+      console.error(e);
+      showToast('Der Ordner konnte nicht gewählt werden.');
     } finally {
       busy = false;
       // Ist ein automatisches Backup fällig, gleich in den neuen Ordner schreiben.

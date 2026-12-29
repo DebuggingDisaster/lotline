@@ -11,8 +11,6 @@ sie verlassen es nur über einen Export, den du selbst auslöst. Kein Server, ke
   Vergleich zweier Messgrößen, eigener Zeitraum, Vorjahresvergleich, Diagramm als Bild teilen
 - Eigene Messgrößen, Ziele, Verhältnis Bauchumfang zu Körpergröße
 - Automatisches Backup (täglich, wöchentlich, monatlich) in einen frei wählbaren Ordner
-- Synchronisation zwischen Geräten über einen gemeinsamen Ordner, z. B. Nextcloud
-  (siehe [docs/synchronisation.md](docs/synchronisation.md))
 - Export als JSON (auch verschlüsselt) und CSV; Import eigener Dateien, fremder CSV-Tabellen
   und aus Apple Health (`export.xml`), jeweils mit Vorschau
 - Kalendererinnerung (.ics), Bericht zum Drucken oder als PDF
@@ -36,16 +34,6 @@ Ein Backup entsteht nur, wenn sich seit dem letzten Backup etwas geändert hat.
 
 Automatische Backups sind unverschlüsselt, weil das Passwort nirgends gespeichert wird.
 Die Ordner-Freigabe liegt in einer eigenen Geräte-Datenbank (`lotlinie-geraet`), nicht in Exporten.
-
-## Synchronisation
-
-Kurz: Jedes Gerät legt seine eigene Sync-Datei in einen gemeinsamen Ordner (z. B. Nextcloud)
-und liest die der anderen; pro Eintrag gewinnt die jüngere Änderung, Löschungen werden
-übertragen. Am Laptop (Chromium) automatisch, am Handy mit zwei Tipps. Backups und Sync nutzen
-getrennte Ordner und Dateien. Anleitung: [docs/synchronisation.md](docs/synchronisation.md).
-
-Technisch: Datenbank-Version 2 speichert Änderungszeiten und Löschvermerke; die Logik zum
-Zusammenführen steht als reine Funktionen in `src/lib/sync.ts`.
 
 ## Entwicklung
 

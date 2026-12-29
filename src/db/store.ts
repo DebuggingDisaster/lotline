@@ -16,7 +16,6 @@ import {
   tombstoneKey,
 } from '../lib/model';
 import type { ImportPlan, Snapshot, Status } from '../lib/import/plan';
-import { upsertedKeys, type MergeResult, type SyncState } from '../lib/sync';
 import { LotlinieDB, populateDefaults } from './db';
 
 /** Fehler, deren Text direkt in der Oberfläche angezeigt werden kann. */
@@ -494,68 +493,6 @@ export class Store {
       if (changed) await this.db.settings.put(settings);
     });
     return { written };
-  }
-
-  // ---------- Synchronisation ----------
-
-  /** Eigener Stand für die Sync-Datei, einschließlich Löschvermerken. */
-  async syncState(): Promise<SyncState> {
-    return this.db.transaction('r', ALL_TABLES as unknown as string[], async () => {
-      const [snap, tombstones] = await Promise.all([this.snapshot(), this.db.tombstones.toArray()]);
-      return {
-        metrics: snap.metrics,
-        entries: snap.entries.map(({ metricId, date, value, updatedAt }) => ({ metricId, date, value, updatedAt })),
-        days: snap.days,
-        tags: snap.tags,
-        goals: snap.goals,
-        height: { heightCm: snap.settings.heightCm, updatedAt: snap.settings.heightUpdatedAt ?? 0 },
-        tombstones,
-      };
-    });
-  }
-
-  /**
-   * Übernimmt das Ergebnis eines Abgleichs in einer einzigen Transaktion.
-   * Änderungszeiten werden unverändert übernommen, damit alle Geräte dieselben
-   * Zeiten sehen und beim nächsten Abgleich nichts hin- und herspringt.
-   */
-  async applyMerge(r: MergeResult): Promise<void> {
-    await this.db.transaction('rw', ALL_TABLES as unknown as string[], async () => {
-      for (const m of r.upserts.metrics) await this.db.metrics.put({ ...m });
-      for (const t of r.upserts.tags) await this.db.tags.put({ ...t });
-      for (const e of r.upserts.entries) {
-        const ex = await this.db.entries.where({ metricId: e.metricId, date: e.date }).first();
-        if (ex) await this.db.entries.update(ex.id!, { value: e.value, updatedAt: e.updatedAt });
-        else await this.db.entries.add({ ...e });
-      }
-      for (const g of r.upserts.goals) await this.db.goals.put({ ...g });
-      for (const { metricId, date } of r.deletes.entries) await this.db.entries.where({ metricId, date }).delete();
-      for (const id of r.deletes.goals) await this.db.goals.delete(id);
-      for (const id of r.deletes.metrics) await this.db.metrics.delete(id);
-      for (const id of r.deletes.tags) await this.db.tags.delete(id);
-      for (const date of r.deletes.days) await this.db.days.delete(date);
-
-      // Tage: nur Tags behalten, die es (noch) gibt. Die Änderungszeit bleibt unverändert,
-      // weil das andere Gerät dieselbe Bereinigung selbst vornimmt.
-      const tagIds = new Set((await this.db.tags.toArray()).map((t) => t.id));
-      for (const d of r.upserts.days) await this.db.days.put({ ...d, tagIds: d.tagIds.filter((id) => tagIds.has(id)) });
-      if (r.deletes.tags.length) {
-        await this.db.days
-          .filter((d) => d.tagIds.some((id) => !tagIds.has(id)))
-          .modify((d) => {
-            d.tagIds = d.tagIds.filter((id) => tagIds.has(id));
-          });
-      }
-
-      if (r.tombstones.length) await this.db.tombstones.bulkPut(r.tombstones.map((t) => ({ ...t })));
-      const stale = upsertedKeys(r);
-      if (stale.length) await this.db.tombstones.bulkDelete(stale);
-
-      if (r.height) {
-        const s = await this.settings();
-        await this.db.settings.put({ ...s, heightCm: r.height.heightCm, heightUpdatedAt: r.height.updatedAt });
-      }
-    });
   }
 
   async markBackup(at: number = Date.now()): Promise<void> {

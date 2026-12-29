@@ -34,18 +34,13 @@ describe('Geräte-Datenbank', () => {
     b.close();
   });
 
-  it('Sync: legt Gerätekennung und Namen einmalig an und behält sie', async () => {
-    const name = `dev-${Math.random()}`;
-    const a = new DeviceDB(name);
-    const first = await a.sync();
-    expect(first.deviceId).toMatch(/^[0-9a-f]{8}$/);
-    expect(first).toMatchObject({ auto: true, dir: null, seen: {}, peers: {} });
-    await a.updateSync({ deviceName: 'Mein Laptop' });
-    a.close();
-    const b = new DeviceDB(name);
-    expect(await b.sync()).toMatchObject({ deviceId: first.deviceId, deviceName: 'Mein Laptop' });
-    // Backup-Einstellungen bleiben davon unberührt
-    expect((await b.autoBackup()).frequency).toBe('weekly');
-    b.close();
+  it('räumt Einstellungen der entfernten Synchronisation auf', async () => {
+    const db = new DeviceDB(`dev-${Math.random()}`);
+    await db.updateAutoBackup({ frequency: 'daily' });
+    await (db.config as unknown as { put(x: object): Promise<unknown> }).put({ key: 'sync', deviceId: 'abc' });
+    await db.removeLegacySync();
+    expect(await db.config.count()).toBe(1);
+    expect((await db.autoBackup()).frequency).toBe('daily');
+    db.close();
   });
 });
