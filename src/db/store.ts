@@ -11,6 +11,9 @@ import {
   type Metric,
   type Settings,
   type Tag,
+  type SyncTable,
+  entryKey,
+  tombstoneKey,
 } from '../lib/model';
 import type { ImportPlan, Snapshot, Status } from '../lib/import/plan';
 import { LotlinieDB, populateDefaults } from './db';
@@ -45,10 +48,21 @@ export interface SaveDayInput {
   tagIds: string[];
 }
 
-const ALL_TABLES = ['metrics', 'entries', 'days', 'tags', 'goals', 'settings'] as const;
+const ALL_TABLES = ['metrics', 'entries', 'days', 'tags', 'goals', 'settings', 'tombstones'] as const;
 
 export class Store {
   constructor(readonly db: LotlinieDB) {}
+
+  // ---------- Löschvermerke (für die Synchronisation) ----------
+  // Nur innerhalb einer Transaktion aufrufen, die "tombstones" einschließt.
+
+  private async tomb(table: SyncTable, id: string, at = Date.now()): Promise<void> {
+    await this.db.tombstones.put({ key: tombstoneKey(table, id), table, id, deletedAt: at });
+  }
+
+  private async untomb(table: SyncTable, id: string): Promise<void> {
+    await this.db.tombstones.delete(tombstoneKey(table, id));
+  }
 
   // ---------- Messgrößen ----------
 
@@ -80,6 +94,7 @@ export class Store {
         id: `m-${newId()}`,
         sortOrder: all.reduce((max, m) => Math.max(max, m.sortOrder), -1) + 1,
         archived: false,
+        updatedAt: Date.now(),
       };
       await this.db.metrics.add(metric);
       return metric;
@@ -108,19 +123,27 @@ export class Store {
           `${outside} vorhandene ${outside === 1 ? 'Wert liegt' : 'Werte liegen'} außerhalb des neuen Bereichs.`,
         );
       }
-      await this.db.metrics.put({ ...next, name: next.name.trim(), unit: next.unit.trim() });
+      await this.db.metrics.put({ ...next, name: next.name.trim(), unit: next.unit.trim(), updatedAt: Date.now() });
     });
   }
 
   /** Neue Reihenfolge als Liste von IDs. */
   async reorderMetrics(ids: string[]): Promise<void> {
     await this.db.transaction('rw', this.db.metrics, async () => {
-      for (const [i, id] of ids.entries()) await this.db.metrics.update(id, { sortOrder: i });
+      const now = Date.now();
+      for (const [i, id] of ids.entries()) {
+        const m = await this.db.metrics.get(id);
+        if (m && m.sortOrder !== i) await this.db.metrics.update(id, { sortOrder: i, updatedAt: now });
+      }
     });
   }
 
   async deleteMetric(id: string): Promise<void> {
-    await this.db.transaction('rw', this.db.metrics, this.db.entries, this.db.goals, async () => {
+    await this.db.transaction('rw', this.db.metrics, this.db.entries, this.db.goals, this.db.tombstones, async () => {
+      const now = Date.now();
+      for (const e of await this.db.entries.where('metricId').equals(id).toArray()) await this.tomb('entries', entryKey(e.metricId, e.date), now);
+      if (await this.db.goals.get(id)) await this.tomb('goals', id, now);
+      await this.tomb('metrics', id, now);
       await this.db.entries.where('metricId').equals(id).delete();
       await this.db.goals.delete(id);
       await this.db.metrics.delete(id);
@@ -161,7 +184,7 @@ export class Store {
     }
 
     const now = Date.now();
-    await this.db.transaction('rw', this.db.metrics, this.db.entries, this.db.days, this.db.tags, async () => {
+    await this.db.transaction('rw', [this.db.metrics, this.db.entries, this.db.days, this.db.tags, this.db.tombstones], async () => {
       const knownTags = new Set((await this.db.tags.toArray()).map((t) => t.id));
       if (tagIds.some((id) => !knownTags.has(id))) throw new ValidationError('Unbekannter Tag.');
 
@@ -170,7 +193,10 @@ export class Store {
         if (!metric) throw new ValidationError('Unbekannte Messgröße.');
         const existing = await this.db.entries.where({ metricId, date }).first();
         if (raw === null) {
-          if (existing?.id !== undefined) await this.db.entries.delete(existing.id);
+          if (existing?.id !== undefined) {
+            await this.db.entries.delete(existing.id);
+            await this.tomb('entries', entryKey(metricId, date), now);
+          }
           continue;
         }
         const value = roundTo(raw, metric.decimals);
@@ -183,22 +209,30 @@ export class Store {
           if (existing.value !== value) await this.db.entries.update(existing.id!, { value, updatedAt: now });
         } else {
           await this.db.entries.add({ metricId, date, value, updatedAt: now });
+          await this.untomb('entries', entryKey(metricId, date));
         }
       }
 
       const day = await this.db.days.get(date);
       if (note === '' && tagIds.length === 0) {
-        if (day) await this.db.days.delete(date);
+        if (day) {
+          await this.db.days.delete(date);
+          await this.tomb('days', date, now);
+        }
       } else if (!day || day.note !== note || !sameSet(day.tagIds, tagIds)) {
         await this.db.days.put({ date, note, tagIds, updatedAt: now });
+        await this.untomb('days', date);
       }
     });
   }
 
   async deleteDay(date: IsoDate): Promise<DaySnapshot> {
-    return this.db.transaction('rw', this.db.entries, this.db.days, async () => {
+    return this.db.transaction('rw', this.db.entries, this.db.days, this.db.tombstones, async () => {
       const entries = await this.db.entries.where('date').equals(date).toArray();
       const day = await this.db.days.get(date);
+      const now = Date.now();
+      for (const e of entries) await this.tomb('entries', entryKey(e.metricId, e.date), now);
+      if (day) await this.tomb('days', date, now);
       await this.db.entries.where('date').equals(date).delete();
       await this.db.days.delete(date);
       return { entries, day };
@@ -206,13 +240,20 @@ export class Store {
   }
 
   async restoreDay(snapshot: DaySnapshot): Promise<void> {
-    await this.db.transaction('rw', this.db.entries, this.db.days, async () => {
+    // Wiederhergestellte Angaben gelten als neue Änderung, damit sie beim Abgleich
+    // die eben angelegten Löschvermerke auf anderen Geräten überstimmen.
+    await this.db.transaction('rw', this.db.entries, this.db.days, this.db.tombstones, async () => {
+      const now = Date.now();
       for (const e of snapshot.entries) {
         const clash = await this.db.entries.where({ metricId: e.metricId, date: e.date }).first();
         if (clash?.id !== undefined) await this.db.entries.delete(clash.id);
-        await this.db.entries.add({ ...e });
+        await this.db.entries.add({ ...e, updatedAt: now });
+        await this.untomb('entries', entryKey(e.metricId, e.date));
       }
-      if (snapshot.day) await this.db.days.put({ ...snapshot.day });
+      if (snapshot.day) {
+        await this.db.days.put({ ...snapshot.day, updatedAt: now });
+        await this.untomb('days', snapshot.day.date);
+      }
     });
   }
 
@@ -283,7 +324,12 @@ export class Store {
     return this.db.transaction('rw', this.db.tags, async () => {
       const all = await this.db.tags.toArray();
       assertUniqueTag(all, clean);
-      const tag: Tag = { id: `t-${newId()}`, name: clean, color: color ?? TAG_COLORS[all.length % TAG_COLORS.length]! };
+      const tag: Tag = {
+        id: `t-${newId()}`,
+        name: clean,
+        color: color ?? TAG_COLORS[all.length % TAG_COLORS.length]!,
+        updatedAt: Date.now(),
+      };
       await this.db.tags.add(tag);
       return tag;
     });
@@ -296,7 +342,7 @@ export class Store {
       const next = { ...tag, ...changes };
       next.name = validateTagName(next.name);
       assertUniqueTag(await this.db.tags.toArray(), next.name, id);
-      await this.db.tags.put(next);
+      await this.db.tags.put({ ...next, updatedAt: Date.now() });
     });
   }
 
@@ -306,15 +352,18 @@ export class Store {
 
   /** Entfernt den Tag von allen Tagen; Messwerte bleiben erhalten. */
   async deleteTag(id: string): Promise<void> {
-    await this.db.transaction('rw', this.db.tags, this.db.days, async () => {
+    await this.db.transaction('rw', this.db.tags, this.db.days, this.db.tombstones, async () => {
       const affected = await this.db.days.filter((d) => d.tagIds.includes(id)).toArray();
       const now = Date.now();
       for (const d of affected) {
         const tagIds = d.tagIds.filter((t) => t !== id);
-        if (tagIds.length === 0 && d.note === '') await this.db.days.delete(d.date);
-        else await this.db.days.put({ ...d, tagIds, updatedAt: now });
+        if (tagIds.length === 0 && d.note === '') {
+          await this.db.days.delete(d.date);
+          await this.tomb('days', d.date, now);
+        } else await this.db.days.put({ ...d, tagIds, updatedAt: now });
       }
       await this.db.tags.delete(id);
+      await this.tomb('tags', id, now);
     });
   }
 
@@ -332,11 +381,18 @@ export class Store {
     }
     if (!inRange(metric, goal.startValue)) throw new ValidationError('Ungültiger Startwert.');
     if (!isIsoDate(goal.startDate)) throw new ValidationError('Ungültiges Startdatum.');
-    await this.db.goals.put({ ...goal, target: roundTo(goal.target, metric.decimals) });
+    await this.db.transaction('rw', this.db.goals, this.db.tombstones, async () => {
+      await this.db.goals.put({ ...goal, target: roundTo(goal.target, metric.decimals), updatedAt: Date.now() });
+      await this.untomb('goals', goal.metricId);
+    });
   }
 
   async deleteGoal(metricId: string): Promise<void> {
-    await this.db.goals.delete(metricId);
+    await this.db.transaction('rw', this.db.goals, this.db.tombstones, async () => {
+      if (!(await this.db.goals.get(metricId))) return;
+      await this.db.goals.delete(metricId);
+      await this.tomb('goals', metricId);
+    });
   }
 
   // ---------- Einstellungen ----------
@@ -353,7 +409,13 @@ export class Store {
     }
     await this.db.transaction('rw', this.db.settings, async () => {
       const current = (await this.db.settings.get('app')) ?? { ...DEFAULT_SETTINGS };
-      await this.db.settings.put({ ...current, ...changes, key: 'app' });
+      const heightChanged = changes.heightCm !== undefined && changes.heightCm !== current.heightCm;
+      await this.db.settings.put({
+        ...current,
+        ...changes,
+        ...(heightChanged ? { heightUpdatedAt: Date.now() } : {}),
+        key: 'app',
+      });
     });
   }
 
@@ -385,16 +447,18 @@ export class Store {
     await this.db.transaction('rw', ALL_TABLES as unknown as string[], async () => {
       for (const m of plan.newMetrics) {
         if (await this.db.metrics.get(m.id)) throw new Error(`Messgröße ${m.id} existiert bereits.`);
-        await this.db.metrics.add({ ...m });
+        await this.db.metrics.add({ ...m, updatedAt: now });
+        await this.untomb('metrics', m.id);
       }
       for (const item of plan.metricUpdates) {
         if (!item.value || !take(item.status)) continue;
-        await this.db.metrics.put({ ...item.value });
+        await this.db.metrics.put({ ...item.value, updatedAt: now });
         written += 1;
       }
       for (const t of plan.newTags) {
         if (await this.db.tags.get(t.id)) throw new Error(`Tag ${t.id} existiert bereits.`);
-        await this.db.tags.add({ ...t });
+        await this.db.tags.add({ ...t, updatedAt: now });
+        await this.untomb('tags', t.id);
       }
       for (const item of plan.entries) {
         if (!item.value || !take(item.status)) continue;
@@ -402,16 +466,19 @@ export class Store {
         const ex = await this.db.entries.where({ metricId, date }).first();
         if (ex) await this.db.entries.update(ex.id!, { value, updatedAt: now });
         else await this.db.entries.add({ metricId, date, value, updatedAt: now });
+        await this.untomb('entries', entryKey(metricId, date));
         written += 1;
       }
       for (const item of plan.days) {
         if (!item.value || !take(item.status)) continue;
         await this.db.days.put({ ...item.value, updatedAt: now });
+        await this.untomb('days', item.value.date);
         written += 1;
       }
       for (const item of plan.goals) {
         if (!item.value || !take(item.status)) continue;
-        await this.db.goals.put({ ...item.value });
+        await this.db.goals.put({ ...item.value, updatedAt: now });
+        await this.untomb('goals', item.value.metricId);
         written += 1;
       }
       const settings = await this.settings();
@@ -419,6 +486,7 @@ export class Store {
       for (const item of plan.settings) {
         if (!item.value || !take(item.status)) continue;
         Object.assign(settings, item.value);
+        if (item.value.heightCm !== undefined) settings.heightUpdatedAt = now;
         changed = true;
         written += 1;
       }

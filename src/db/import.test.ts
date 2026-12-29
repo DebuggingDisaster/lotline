@@ -25,7 +25,8 @@ async function state(s: Store) {
   const snap = await s.snapshot();
   const tagName = new Map(snap.tags.map((t) => [t.id, t.name]));
   return {
-    metrics: snap.metrics.map(({ id, ...m }) => ({ ...m, id: id.startsWith('m-') ? 'custom' : id })),
+    // Änderungszeiten (updatedAt) gehören nicht zum inhaltlichen Stand.
+    metrics: snap.metrics.map(({ id, updatedAt: _u, ...m }) => ({ ...m, id: id.startsWith('m-') ? 'custom' : id })),
     entries: snap.entries
       .map((e) => ({ m: snap.metrics.find((m) => m.id === e.metricId)!.name, date: e.date, value: e.value }))
       .sort((a, b) => `${a.date}${a.m}`.localeCompare(`${b.date}${b.m}`)),
@@ -33,7 +34,7 @@ async function state(s: Store) {
       .map((x) => ({ date: x.date, note: x.note, tags: x.tagIds.map((id) => tagName.get(id)).sort() }))
       .sort((a, b) => a.date.localeCompare(b.date)),
     tags: snap.tags.map((t) => ({ name: t.name, color: t.color })).sort((a, b) => a.name.localeCompare(b.name)),
-    goals: snap.goals,
+    goals: snap.goals.map(({ updatedAt: _u, ...g }) => g),
     settings: { heightCm: snap.settings.heightCm, theme: snap.settings.theme },
   };
 }

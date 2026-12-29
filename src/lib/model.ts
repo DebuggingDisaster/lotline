@@ -15,6 +15,8 @@ export interface Metric {
   trendProfile: TrendProfile;
   sortOrder: number;
   archived: boolean;
+  /** Letzte Änderung (ms) für die Synchronisation; fehlt bei Daten vor Version 2 (= 0). */
+  updatedAt?: number;
 }
 
 export interface Entry {
@@ -37,6 +39,8 @@ export interface Tag {
   id: string;
   name: string;
   color: string;
+  /** Letzte Änderung (ms) für die Synchronisation; fehlt = 0. */
+  updatedAt?: number;
 }
 
 export interface Goal {
@@ -44,11 +48,15 @@ export interface Goal {
   target: number;
   startValue: number;
   startDate: IsoDate;
+  /** Letzte Änderung (ms) für die Synchronisation; fehlt = 0. */
+  updatedAt?: number;
 }
 
 export interface Settings {
   key: 'app';
   heightCm: number | null;
+  /** Letzte Änderung der Körpergröße (ms) für die Synchronisation; fehlt = 0. */
+  heightUpdatedAt?: number;
   theme: Theme;
   /** Zeitpunkt des letzten Exports (ms) oder null. */
   lastBackupAt: number | null;
@@ -87,6 +95,29 @@ export const DEFAULT_METRICS: readonly Metric[] = [
     archived: false,
   },
 ];
+
+/** Tabellen, die synchronisiert werden. */
+export type SyncTable = 'metrics' | 'entries' | 'days' | 'tags' | 'goals';
+
+/**
+ * Löschvermerk: Damit Gelöschtes beim Abgleich nicht von einem anderen Gerät
+ * zurückkommt, merkt sich die App, was wann gelöscht wurde.
+ * id: Messgröße/Tag-ID, Datum (days), Messgrößen-ID (goals) oder "metricId|date" (entries).
+ */
+export interface Tombstone {
+  key: string;
+  table: SyncTable;
+  id: string;
+  deletedAt: number;
+}
+
+export function tombstoneKey(table: SyncTable, id: string): string {
+  return `${table}:${id}`;
+}
+
+export function entryKey(metricId: string, date: string): string {
+  return `${metricId}|${date}`;
+}
 
 /** Farben für Tags: in hell und dunkel ausreichend kräftig. */
 export const TAG_COLORS = ['#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#2563eb', '#b45309', '#6b7280'];

@@ -10,6 +10,7 @@ import {
   type Metric,
   type Settings,
   type Tag,
+  type Tombstone,
 } from '../lib/model';
 
 /** Eindeutiger Name: Alle Projektseiten unter <name>.github.io teilen sich den Speicher. */
@@ -36,6 +37,28 @@ export const SCHEMA_VERSIONS: readonly {
       settings: 'key',
     },
   },
+  {
+    // Version 2: Synchronisation. Neue Tabelle für Löschvermerke; Messgrößen,
+    // Tags und Ziele bekommen eine Änderungszeit (vorhandene: 0 = "alt").
+    version: 2,
+    stores: { tombstones: 'key, table, deletedAt' },
+    upgrade: async (tx) => {
+      for (const table of ['metrics', 'tags', 'goals']) {
+        await tx
+          .table(table)
+          .toCollection()
+          .modify((r: { updatedAt?: number }) => {
+            if (r.updatedAt === undefined) r.updatedAt = 0;
+          });
+      }
+      await tx
+        .table('settings')
+        .toCollection()
+        .modify((s: { heightUpdatedAt?: number }) => {
+          if (s.heightUpdatedAt === undefined) s.heightUpdatedAt = 0;
+        });
+    },
+  },
 ];
 
 export const CURRENT_DB_VERSION = SCHEMA_VERSIONS[SCHEMA_VERSIONS.length - 1]!.version;
@@ -47,6 +70,7 @@ export class LotlinieDB extends Dexie {
   tags!: EntityTable<Tag, 'id'>;
   goals!: EntityTable<Goal, 'metricId'>;
   settings!: EntityTable<Settings, 'key'>;
+  tombstones!: EntityTable<Tombstone, 'key'>;
 
   constructor(name: string = DB_NAME, versions = SCHEMA_VERSIONS) {
     super(name);

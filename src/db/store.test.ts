@@ -191,3 +191,64 @@ describe('Ziele und Einstellungen', () => {
     expect((await s.settings()).heightCm).toBeNull();
   });
 });
+
+describe('Löschvermerke für die Synchronisation', () => {
+  const keys = async (s: import('./store').Store) => (await s.db.tombstones.toArray()).map((t) => t.key).sort();
+
+  it('Werte und Tage löschen legt Vermerke an, erneutes Anlegen entfernt sie', async () => {
+    const s = freshStore();
+    await s.saveDay({ date: d('2026-01-01'), values: { weight: 80, waist: 90 }, note: 'n', tagIds: [] });
+    await s.saveDay({ date: d('2026-01-01'), values: { weight: null }, note: 'n', tagIds: [] });
+    expect(await keys(s)).toEqual(['entries:weight|2026-01-01']);
+    await s.saveDay({ date: d('2026-01-01'), values: { weight: 81 }, note: 'n', tagIds: [] });
+    expect(await keys(s)).toEqual([]);
+    await s.deleteDay(d('2026-01-01'));
+    expect(await keys(s)).toEqual(['days:2026-01-01', 'entries:waist|2026-01-01', 'entries:weight|2026-01-01']);
+  });
+
+  it('Rückgängig macht Löschungen ungeschehen und gilt als neuere Änderung', async () => {
+    const s = freshStore();
+    await s.saveDay({ date: d('2026-01-01'), values: { weight: 80 }, note: 'n', tagIds: [] });
+    const before = (await s.db.entries.toArray())[0]!.updatedAt;
+    const snap = await s.deleteDay(d('2026-01-01'));
+    await new Promise((r) => setTimeout(r, 3));
+    await s.restoreDay(snap);
+    expect(await keys(s)).toEqual([]);
+    expect((await s.db.entries.toArray())[0]!.updatedAt).toBeGreaterThan(before);
+  });
+
+  it('Messgröße löschen vermerkt Messgröße, Werte und Ziel', async () => {
+    const s = freshStore();
+    await s.saveDay({ date: d('2026-01-01'), values: { waist: 90 }, note: '', tagIds: [] });
+    await s.setGoal({ metricId: 'waist', target: 85, startValue: 90, startDate: d('2026-01-01') });
+    await s.deleteMetric('waist');
+    expect(await keys(s)).toEqual(['entries:waist|2026-01-01', 'goals:waist', 'metrics:waist']);
+  });
+
+  it('Tag löschen vermerkt den Tag und leer gewordene Tage', async () => {
+    const s = freshStore();
+    await s.saveDay({ date: d('2026-01-02'), values: {}, note: '', tagIds: ['krank'] });
+    await s.deleteTag('krank');
+    expect(await keys(s)).toEqual(['days:2026-01-02', 'tags:krank']);
+  });
+
+  it('Änderungen setzen die Änderungszeit', async () => {
+    const s = freshStore();
+    await s.updateMetric('weight', { name: 'Körpergewicht' });
+    await s.updateSettings({ heightCm: 180 });
+    const t = await s.addTag('Neu');
+    await s.setGoal({ metricId: 'weight', target: 75, startValue: 80, startDate: d('2026-01-01') });
+    expect((await s.metric('weight'))?.updatedAt).toBeGreaterThan(0);
+    expect((await s.settings()).heightUpdatedAt).toBeGreaterThan(0);
+    expect(t.updatedAt).toBeGreaterThan(0);
+    expect((await s.goals())[0]?.updatedAt).toBeGreaterThan(0);
+  });
+
+  it('Alle Daten löschen entfernt auch die Vermerke', async () => {
+    const s = freshStore();
+    await s.saveDay({ date: d('2026-01-01'), values: { weight: 80 }, note: '', tagIds: [] });
+    await s.deleteDay(d('2026-01-01'));
+    await s.clearAll();
+    expect(await keys(s)).toEqual([]);
+  });
+});
