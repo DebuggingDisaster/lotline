@@ -195,3 +195,19 @@ describe('Zusammenführen', () => {
     expect(a2.height.heightCm).toBe(178);
   });
 });
+
+describe('Hilfen', () => {
+  it('Prüfsumme ändert sich nur mit dem Inhalt', async () => {
+    const { stateHash } = await import('./sync');
+    const a = base();
+    const b = base();
+    expect(stateHash(a)).toBe(stateHash(b));
+    b.entries.push(entry('weight', '2026-01-01', 80, 1));
+    expect(stateHash(a)).not.toBe(stateHash(b));
+  });
+  it('beschreibt Ergebnisse kurz', async () => {
+    const { describeCounts } = await import('./sync');
+    expect(describeCounts({ added: 3, updated: 1, deleted: 0 })).toBe('3 neu, 1 geändert');
+    expect(describeCounts({ added: 0, updated: 0, deleted: 0 })).toBe('keine Änderungen');
+  });
+});

@@ -410,3 +410,20 @@ export function upsertedKeys(r: MergeResult): string[] {
     ...r.upserts.goals.map((g) => tombstoneKey('goals', g.metricId)),
   ];
 }
+
+/** Kurze Prüfsumme (FNV-1a) des Stands, um unveränderte Dateien nicht neu zu schreiben. */
+export function stateHash(state: SyncState): string {
+  const text = JSON.stringify(state);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return `${(h >>> 0).toString(16)}-${text.length}`;
+}
+
+/** Kurzfassung eines Ergebnisses, z. B. "3 neu, 1 geändert". */
+export function describeCounts(c: MergeResult['counts']): string {
+  const parts = [c.added && `${c.added} neu`, c.updated && `${c.updated} geändert`, c.deleted && `${c.deleted} gelöscht`].filter(Boolean);
+  return parts.length ? parts.join(', ') : 'keine Änderungen';
+}
