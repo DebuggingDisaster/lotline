@@ -14,8 +14,9 @@ import { store } from '../db';
 import { autoBackupFilename, filesToDelete, isDue } from '../lib/autoBackup';
 import { showToast } from './dialogs.svelte';
 import { backupJson } from './exporting';
+import { chooseFolder as pickFolder, forgetFolder as dropFolder, listFiles, permission, writeToChosenFolder } from './folder.svelte';
 
-export const folderSupported = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+export { folderSupported } from './folder.svelte';
 
 export const autoState = $state<{
   config: AutoBackupConfig | null;
@@ -25,13 +26,6 @@ export const autoState = $state<{
   needsPermission: boolean;
   running: boolean;
 }>({ config: null, due: false, needsPermission: false, running: false });
-
-async function permission(dir: FileSystemDirectoryHandle, ask: boolean): Promise<PermissionState> {
-  const opts = { mode: 'readwrite' as const };
-  const current = (await dir.queryPermission?.(opts)) ?? 'granted';
-  if (current === 'granted' || !ask) return current;
-  return (await dir.requestPermission?.(opts)) ?? 'denied';
-}
 
 /** Lädt Einstellungen und Fälligkeit neu. */
 export async function refreshAutoBackup(): Promise<void> {
@@ -51,20 +45,14 @@ export async function writeToFolder(interactive: boolean): Promise<boolean> {
   if (!config.dir || autoState.running) return false;
   autoState.running = true;
   try {
-    if ((await permission(config.dir, interactive)) !== 'granted') {
+    // Je Tag eine Datei; ein zweites automatisches Backup am selben Tag ersetzt die erste.
+    const written = await writeToChosenFolder(autoBackupFilename(), await backupJson(), { interactive, overwrite: true });
+    if (!written) {
       autoState.needsPermission = true;
       return false;
     }
-    const name = autoBackupFilename();
-    const file = await config.dir.getFileHandle(name, { create: true });
-    const writable = await file.createWritable();
-    await writable.write(await backupJson());
-    await writable.close();
-
     if (config.keep > 0) {
-      const names: string[] = [];
-      for await (const [entry, handle] of config.dir.entries()) if (handle.kind === 'file') names.push(entry);
-      for (const old of filesToDelete(names, config.keep)) await config.dir.removeEntry(old);
+      for (const old of filesToDelete(await listFiles(config.dir), config.keep)) await config.dir.removeEntry(old);
     }
     const now = Date.now();
     await store.markBackup(now);
@@ -96,21 +84,13 @@ export async function runAutoBackupIfDue(): Promise<void> {
 
 /** Ordner wählen (nur aus einem Klick heraus aufrufen). */
 export async function chooseFolder(): Promise<boolean> {
-  if (!window.showDirectoryPicker) return false;
-  let dir: FileSystemDirectoryHandle;
-  try {
-    dir = await window.showDirectoryPicker({ id: 'lotlinie-backup', mode: 'readwrite', startIn: 'documents' });
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') return false;
-    throw e;
-  }
-  await device.updateAutoBackup({ dir, dirName: dir.name, lastError: null });
+  const ok = await pickFolder();
   await refreshAutoBackup();
-  return true;
+  return ok;
 }
 
 export async function forgetFolder(): Promise<void> {
-  await device.updateAutoBackup({ dir: null, dirName: '', lastError: null });
+  await dropFolder();
   await refreshAutoBackup();
 }
 

@@ -17,9 +17,14 @@ export interface AutoBackupConfig {
   frequency: BackupFrequency;
   /** Anzahl automatischer Backups, die im Ordner bleiben; 0 = alle. */
   keep: number;
-  /** Gewählter Ordner (nur Chromium); null = Erinnerung mit Download. */
+  /**
+   * Speicherort für Backups und Exporte (nur Chromium am Desktop); null = Download
+   * bzw. Teilen-Menü. Der Browser gibt nur den Ordnernamen preis, nicht den Pfad.
+   */
   dir: FileSystemDirectoryHandle | null;
   dirName: string;
+  /** Manuelle Exporte (JSON, CSV, Bericht …) ebenfalls direkt in den Ordner schreiben. */
+  exportToFolder: boolean;
   /** Letzter erfolgreicher automatischer Lauf (ms). */
   lastRunAt: number | null;
   lastError: string | null;
@@ -32,6 +37,7 @@ export const DEFAULT_AUTO_BACKUP: AutoBackupConfig = {
   keep: 10,
   dir: null,
   dirName: '',
+  exportToFolder: true,
   lastRunAt: null,
   lastError: null,
 };

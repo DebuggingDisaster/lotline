@@ -12,7 +12,15 @@ describe('Geräte-Datenbank', () => {
   it('Version 1: Standard ist wöchentliches Backup, ohne Ordner', async () => {
     const db = new DeviceDB(`dev-${Math.random()}`);
     expect(await db.autoBackup()).toEqual(DEFAULT_AUTO_BACKUP);
-    expect(DEFAULT_AUTO_BACKUP).toMatchObject({ enabled: true, frequency: 'weekly', dir: null });
+    expect(DEFAULT_AUTO_BACKUP).toMatchObject({ enabled: true, frequency: 'weekly', dir: null, exportToFolder: true });
+    db.close();
+  });
+
+  it('ergänzt neue Felder bei älteren gespeicherten Einstellungen', async () => {
+    const db = new DeviceDB(`dev-${Math.random()}`);
+    // Stand vor Einführung von exportToFolder
+    await db.config.put({ key: 'autoBackup', enabled: true, frequency: 'daily', keep: 10, dir: null, dirName: '', lastRunAt: null, lastError: null } as never);
+    expect(await db.autoBackup()).toMatchObject({ frequency: 'daily', exportToFolder: true });
     db.close();
   });
 
