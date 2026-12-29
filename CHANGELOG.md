@@ -4,6 +4,17 @@ Neueste zuerst. Datenformat und Datenbank bleiben abwärtskompatibel, solange hi
 
 ## Unveröffentlicht
 
+### Synchronisation zwischen Geräten
+- Abgleich über einen gemeinsamen Ordner (z. B. Nextcloud): jedes Gerät eine eigene Sync-Datei,
+  pro Eintrag gewinnt die jüngere Änderung, Löschungen werden übertragen.
+- Laptop (Chromium): automatisch, solange die App offen ist. Handy: Datei einlesen und eigene
+  Datei speichern, je mit einem Tipp.
+- Eigener Sync-Ordner, getrennt vom Backup-Ordner; Sync-Dateien werden im Backup-Import abgelehnt.
+- Rückfrage, wenn ein Abgleich mehr als 10 Einträge löschen würde.
+- **Datenbank-Version 2**: Änderungszeiten für Messgrößen, Tags, Ziele und Körpergröße sowie
+  Löschvermerke. Die Migration erfolgt beim ersten Start automatisch und ohne Datenverlust.
+- Anleitung: `docs/synchronisation.md`.
+
 ### Speicherort für Backups und Exporte
 - Einstellungen → *Speicherort*: Ordner über den Ordnerdialog wählen, ändern oder entfernen;
   der Ordnername wird angezeigt, dazu, ob der Zugriff erlaubt ist.
