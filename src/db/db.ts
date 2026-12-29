@@ -10,7 +10,6 @@ import {
   type Metric,
   type Settings,
   type Tag,
-  type Tombstone,
 } from '../lib/model';
 
 /** Eindeutiger Name: Alle Projektseiten unter <name>.github.io teilen sich den Speicher. */
@@ -59,6 +58,12 @@ export const SCHEMA_VERSIONS: readonly {
         });
     },
   },
+  {
+    // Version 3: Die Synchronisation wurde wieder entfernt; ihre Tabelle mit
+    // Löschvermerken wird nicht mehr gebraucht. Messwerte sind nicht betroffen.
+    version: 3,
+    stores: { tombstones: null },
+  },
 ];
 
 export const CURRENT_DB_VERSION = SCHEMA_VERSIONS[SCHEMA_VERSIONS.length - 1]!.version;
@@ -70,7 +75,6 @@ export class LotlinieDB extends Dexie {
   tags!: EntityTable<Tag, 'id'>;
   goals!: EntityTable<Goal, 'metricId'>;
   settings!: EntityTable<Settings, 'key'>;
-  tombstones!: EntityTable<Tombstone, 'key'>;
 
   constructor(name: string = DB_NAME, versions = SCHEMA_VERSIONS) {
     super(name);

@@ -60,7 +60,7 @@ describe('Datenbank', () => {
     await v1.settings.update('app', { heightCm: 180 });
     v1.close();
 
-    const v2 = new LotlinieDB(n);
+    const v2 = new LotlinieDB(n, SCHEMA_VERSIONS.slice(0, 2));
     await v2.open();
     expect(v2.verno).toBe(2);
     expect(await v2.entries.toArray()).toMatchObject([{ metricId: 'weight', value: 80, updatedAt: 5 }]);
@@ -69,8 +69,28 @@ describe('Datenbank', () => {
     expect(await v2.tags.get('krank')).toMatchObject({ name: 'krank', updatedAt: 0 });
     expect(await v2.goals.get('weight')).toMatchObject({ target: 75, updatedAt: 0 });
     expect(await v2.settings.get('app')).toMatchObject({ heightCm: 180, heightUpdatedAt: 0 });
-    expect(await v2.tombstones.count()).toBe(0);
+    expect(await v2.table('tombstones').count()).toBe(0);
     v2.close();
+  });
+
+  it('Migration auf v3: entfernt die Löschvermerke, alle Daten bleiben', async () => {
+    const n = name();
+    const v2 = new LotlinieDB(n, SCHEMA_VERSIONS.slice(0, 2));
+    await v2.entries.add({ metricId: 'weight', date: '2026-01-01' as IsoDate, value: 80, updatedAt: 5 });
+    await v2.days.put({ date: '2026-01-01' as IsoDate, note: 'x', tagIds: ['urlaub'], updatedAt: 5 });
+    await v2.goals.put({ metricId: 'weight', target: 75, startValue: 80, startDate: '2026-01-01' as IsoDate, updatedAt: 7 });
+    await v2.table('tombstones').put({ key: 'days:2025-12-31', table: 'days', id: '2025-12-31', deletedAt: 3 });
+    v2.close();
+
+    const v3 = new LotlinieDB(n);
+    await v3.open();
+    expect(v3.verno).toBe(3);
+    expect(v3.tables.map((t) => t.name)).not.toContain('tombstones');
+    expect(await v3.entries.toArray()).toMatchObject([{ metricId: 'weight', value: 80 }]);
+    expect(await v3.days.get('2026-01-01' as IsoDate)).toMatchObject({ note: 'x', tagIds: ['urlaub'] });
+    expect(await v3.goals.get('weight')).toMatchObject({ target: 75, updatedAt: 7 });
+    expect(await v3.metrics.count()).toBe(2);
+    v3.close();
   });
 
   it('Vorlage für künftige Migrationen: neue Version erhält alle Daten', async () => {
